@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+<style id="boot">html{background:#efe4ff!important}</style>
+<style>#cover{position:fixed;inset:0;z-index:100;background:#efe4ff;transition:opacity .45s}#cover.off{opacity:0;pointer-events:none}</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>宇宙房間</title>
@@ -60,8 +62,31 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0a0520;font-family:va
 #end h2{margin:0 0 4px;font-size:29px;color:#a92f19;overflow-wrap:anywhere}#end p{margin:0 0 10px}#end ul{text-align:left;margin:0 0 14px;padding-left:1.3em}#end b{color:#a92f19}
 #end button{font:800 19px var(--read);color:#fff6dc;background:linear-gradient(#ee6a43,#a92f19);border:3px solid #120a24;border-radius:14px;padding:10px 24px;margin:4px;cursor:pointer}#end button.alt{background:linear-gradient(#5a3a9c,#35206c)}
 </style>
+<style>
+/* 平板：點兩下不放大、長按不反白 */
+*{touch-action:pan-x pan-y}
+html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body input:not([readonly]):not([type=range]){-webkit-user-select:text;user-select:text}
+</style>
+<script>
+(() => {
+  const typing = e => e.target.closest && e.target.closest('input:not([readonly])'), stop = e => { if (!typing(e)) e.preventDefault(); };
+  ['selectstart', 'contextmenu', 'dblclick'].forEach(n => document.addEventListener(n, stop));
+  ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
+  // 有些平板會忽略上面的設定：連點時擋掉放大，再補回這一次點擊，連按「＋」才不會漏掉
+  let at = 0, sx = 0, sy = 0, lx = 0, ly = 0;
+  document.addEventListener('touchstart', e => { const p = e.changedTouches[0]; sx = p.clientX; sy = p.clientY; }, { passive: true, capture: true });
+  document.addEventListener('touchend', e => {
+    const p = e.changedTouches[0], now = Date.now(), tap = Math.hypot(p.clientX - sx, p.clientY - sy) < 12, twice = now - at < 400 && Math.hypot(p.clientX - lx, p.clientY - ly) < 40;
+    if (!tap || e.touches.length) { at = 0; return; } at = now; lx = p.clientX; ly = p.clientY;
+    if (!twice || !e.cancelable || typing(e)) return;
+    e.preventDefault(); const t = e.target; if (t.isConnected && !t.closest(':disabled')) t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: p.clientX, clientY: p.clientY }));
+  }, { passive: false, capture: true });
+})();
+</script>
 </head>
 <body>
+<div id="cover"></div><!-- 場景還沒畫好前的幕 -->
 <script>
 /* ===== 玩家存檔（三個檔案共用同一段）=====
    進度存在這台裝置的瀏覽器裡，換頁時也會跟著網址的 # 一起帶過去 */
@@ -603,6 +628,9 @@ window.catSave = (() => {
   addEventListener('pageshow', e => { if (e.persisted) { leaveAt = 0; frame.gone = false; busy = true; t0 = 0; } }); // 用瀏覽器「上一頁」回來時重新登場
   requestAnimationFrame(frame);
 })();
+</script>
+<script>
+requestAnimationFrame(() => requestAnimationFrame(() => { const c = document.getElementById('cover'); document.getElementById('boot').remove(); c.classList.add('off'); setTimeout(() => c.remove(), 600); }));
 </script>
 </body>
 </html>
