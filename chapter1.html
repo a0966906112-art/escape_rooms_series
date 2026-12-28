@@ -3243,7 +3243,7 @@ btn.addEventListener('click',()=>{
 /* ===== 寶箱打開後：黑洞 → 隧道 → 打開第二個遊戲 =====
    兩個檔案要放在同一個資料夾；第二個遊戲改名時，只要改下面 NEXT_GAME 的檔名 */
 (() => {
-  const NEXT_GAME = 'space_room.html';
+  const NEXT_GAME = 'chapter2.html';
   const hole = document.getElementById('hole'), cv = hole.querySelector('canvas'), g = cv.getContext('2d');
   const room = document.getElementById('chestRoom'), chest = document.getElementById('chest'), openBtn = document.getElementById('openChest');
   const again = document.createElement('button'); again.type = 'button'; again.id = 'holeAgain'; again.className = 'go'; again.textContent = '跳進黑洞'; again.hidden = true;
