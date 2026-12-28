@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小黑貓密室大冒險</title>
+<style>
+:root{--read:"PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0a0520;font-family:var(--read);color:#fff}
+#sky{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}
+main{position:relative;min-height:100%;display:flex;flex-direction:column;align-items:center;padding:max(20px,5vh) 16px max(20px,4vh);text-align:center}
+h1{margin:0;font-size:clamp(32px,6.4vw,62px);font-weight:900;line-height:1.25;letter-spacing:.06em;color:#ffe9a8;text-shadow:0 4px 0 #3a1a5e,0 0 26px #a86bff;text-wrap:balance}
+#stage{flex:1;min-height:150px;width:100%}
+#who,#pick{width:min(680px,100%)}
+[hidden]{display:none!important}
+#who{max-width:440px;background:#06224ce8;border:4px solid #7fe4ff;border-radius:20px;padding:20px 22px 24px;box-shadow:0 0 26px #4fd8ff66}
+label{display:block;font-size:21px;font-weight:800;margin-bottom:12px}
+input{width:100%;font:800 24px var(--read);text-align:center;color:#12305c;background:#f2fbff;border:3px solid #05173a;border-radius:12px;padding:11px;margin-bottom:14px}
+input::placeholder{color:#5f7c9c;font-weight:700}
+.go{font:900 22px var(--read);color:#fff6dc;background:linear-gradient(#ee6a43,#a92f19);border:3px solid #1b0f08;border-radius:14px;padding:11px 46px;cursor:pointer;box-shadow:inset 0 0 0 2px #f0c46a,0 5px 0 #0a1c2c}
+.go:active{translate:0 4px}
+#say{min-height:1.6em;margin:0 0 10px;font-size:20px;font-weight:800;line-height:1.6;text-shadow:0 2px 5px #021638,0 0 3px #021638;overflow-wrap:anywhere}
+#cards{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{position:relative;font-family:var(--read);color:#fff;text-align:left;padding:0;border:4px solid #7fe4ff;border-radius:18px;overflow:hidden;cursor:pointer;background:#072a5e;box-shadow:0 0 20px #4fd8ff55;transition:translate .15s,box-shadow .15s}
+.card.two{border-color:#cba6ff;background:#2a1458;box-shadow:0 0 20px #a86bff66}
+.card:hover,.card:focus-visible{translate:0 -4px;box-shadow:0 0 34px #ffe9a8aa}
+:is(.card,.go,.swap):focus-visible{outline:4px solid #ffe27a;outline-offset:3px}
+.card canvas{display:block;width:100%;image-rendering:pixelated}
+.card div{padding:10px 16px 14px}
+.card small{display:block;font-size:16px;font-weight:800;color:#bfe9ff}.card.two small{color:#e0ccff}
+.card b{display:block;font-size:28px;font-weight:900;line-height:1.3}
+.card span{display:block;font-size:16px;font-weight:700;line-height:1.5;min-height:3em;color:#ffe9a8}
+.card.locked{border-color:#77738c;background:#2b2838;box-shadow:none;cursor:not-allowed}
+.card.locked canvas{filter:grayscale(1) brightness(.5)}
+.card.locked :is(small,b,span){color:#c9c5d8}
+.card.no{animation:no .35s}
+@keyframes no{25%{translate:-7px 0}50%{translate:7px 0}75%{translate:-4px 0}}
+.swap{margin-top:16px;font:800 17px var(--read);color:#eafaff;background:#06224ccc;border:2px solid #7fe4ff;border-radius:24px;padding:8px 22px;cursor:pointer}
+#fade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .5s}
+#fade.on{opacity:1;pointer-events:auto}
+@media(max-width:560px){#cards{gap:12px}.card div{padding:8px 11px 12px}.card b{font-size:23px}.card span{font-size:15px;min-height:4.5em}}
+@media(max-height:500px) and (min-width:600px){main{display:grid;grid-template-columns:1fr minmax(0,1.3fr);grid-template-rows:auto 1fr;column-gap:20px}#stage{grid-column:1;grid-row:2}#who,#pick{grid-column:2;grid-row:1/3;align-self:center;justify-self:center}h1{font-size:30px}.card span{min-height:0}}
+@media(prefers-reduced-motion:reduce){.card,.card.no{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<script>
+/* ===== 玩家存檔（三個檔案共用同一段）=====
+   進度存在這台裝置的瀏覽器裡，換頁時也會跟著網址的 # 一起帶過去 */
+window.catSave = (() => {
+  const KEY = 'cat_escape_save', LAST = 2; let ok = false, came = false; // LAST＝最後一章
+  const clean = s => Array.from(String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim()).slice(0, 12).join('');
+  const num = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v) || 0));
+  const tidy = r => ({ u: num(r && r.u, 1, LAST), t: num(r && r.t, 0, 359999), c: num(r && r.c, 0, 3), g: num(r && r.g, 0, 31) }); // u＝開到第幾章 t＝最快秒數 c＝最多金幣 g＝第二章亮的燈（16＝門已打開）
+  let db = { last: '', players: {} };
+  function read() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d.players === 'object' && d.players) db = { last: clean(d.last), players: d.players }; } catch {} }
+  function write() { try { localStorage.setItem(KEY, JSON.stringify(db)); ok = true; } catch {} }
+  const get = n => tidy(db.players['@' + n]);
+  function merge(n, r) { const a = get(n), b = tidy(r); db.players['@' + n] = { u: Math.max(a.u, b.u), c: Math.max(a.c, b.c), g: a.g | b.g, t: a.t && b.t ? Math.min(a.t, b.t) : a.t || b.t }; }
+  read();
+  const m = /[#&]p=([^&]*)/.exec(location.hash);
+  if (m) try { const p = JSON.parse(decodeURIComponent(m[1])), n = clean(p.n); if (n) { merge(n, p); db.last = n; came = true; } } catch {}
+  write();
+  if (m && ok) try { history.replaceState(null, '', location.pathname + location.search + location.hash.replace(/[#&]p=[^&]*/, '')); } catch {}
+  return {
+    came, get name() { return db.last; }, record: () => get(db.last),
+    enter(n) { const now = db; read(); if (!ok) db = now; db.last = clean(n); if (db.last) merge(db.last, {}); write(); return db.last; },
+    win(chapter, t, c) { const n = db.last, now = db; if (!n) return; read(); if (!ok) db = now; db.last = n; merge(n, { u: chapter + 1, t, c }); write(); },
+    lamp(bit) { const n = db.last, now = db; if (!n) return; read(); if (!ok) db = now; db.last = n; merge(n, { g: bit }); write(); },
+    tail: () => db.last ? 'p=' + encodeURIComponent(JSON.stringify({ n: db.last, ...get(db.last) })) : ''
+  };
+})();
+</script>
+
+<canvas id="sky" aria-hidden="true"></canvas>
+<main>
+  <h1></h1><div id="stage"></div>
+  <form id="who" autocomplete="off"><label for="name">你叫什麼名字？</label><input id="name" maxlength="12" placeholder="輸入名字" enterkeyhint="go"><button class="go">開始</button></form>
+  <section id="pick" hidden><p id="say" role="status"></p><div id="cards"></div><button type="button" class="swap">換人玩</button></section>
+</main>
+<div id="fade"></div>
+<script>
+(() => {
+  /* ========== 要改內容，主要改這一區 ========== */
+  const TITLE = '小黑貓密室大冒險';
+  const CHAPTERS = [ // 檔案要和 index.html 放在同一個資料夾
+    { name: '海洋', file: 'escape_room_v95.html', cls: 'one' },
+    { name: '黑洞', file: 'space_room.html', cls: 'two' }
+  ];
+  /* ============================================ */
+  const $ = id => document.getElementById(id), cv = $('sky'); let c = cv.getContext('2d');
+  document.querySelector('h1').textContent = document.title = TITLE;
+  const R = (g, x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  const canvas = (w, h) => { const e = document.createElement('canvas'); e.width = w; e.height = h; return [e, e.getContext('2d')]; };
+  const el = (g, cx, cy, rx, ry, col) => { for (let y = -ry; y <= ry; y++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / (ry + .4)) ** 2))); R(g, cx - w, cy + y, w * 2 + 1, 1, col); } };
+  const ink = '#1c1220', COL = ['#5b2fa8', '#8a4be0', '#c58bff', '#6fd8ff', '#ffe7a8'], calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let audio = null;
+  function beep(f, d = .1, type = 'triangle') { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); const play = () => { const o = audio.createOscillator(), v = audio.createGain(); o.type = type; o.frequency.value = f; v.gain.setValueAtTime(.07, audio.currentTime); v.gain.exponentialRampToValueAtTime(.001, audio.currentTime + d); o.connect(v); v.connect(audio.destination); o.start(); o.stop(audio.currentTime + d); }; if (audio.state === 'running') play(); else audio.resume().then(play, () => {}); } catch {} }
+
+  // 黑貓：先畫在小畫布上再整隻傾斜。原點＝身體中心，腳底在 +14，面向右
+  const [kit, kq] = canvas(110, 96), [skull, hq] = canvas(64, 56);
+  let q = kq; // 身體與頭分開畫，游泳時頭才能保持抬著
+  const FUR = '#15121d', FAR = '#322c48', RIM = '#4d4d78';
+  function limb(hx, hy, px, py, col) { // 一條腿：從髖部畫到腳掌
+    const n = Math.max(4, Math.ceil(Math.hypot(px - hx, py - hy)));
+    for (let i = 0; i <= n; i++) R(q, Math.round(hx + (px - hx) * i / n) - 2, Math.round(hy + (py - hy) * i / n) - 1, 4, 3, col);
+    el(q, Math.round(px) + 1, Math.round(py), 3, 2, col); R(q, Math.round(px), Math.round(py) + 2, 4, 1, RIM);
+  }
+  const ear = (ex, y, lean, col) => { for (let i = 0; i < 9; i++) { const w = i + 1, l = ex - (w >> 1) + Math.round(lean * (8 - i) * .35); R(q, l, y + i, w, 1, col); if (col === FUR && i > 3 && w > 4) R(q, l + 2, y + i, w - 4, 1, '#8a4f6a'); } R(q, ex + Math.round(lean * 3), y - 1, 1, 1, RIM); };
+  const eye = (x, y, shut, narrow) => { if (shut) return R(q, x - 2, y, 5, 1, '#c9b850'); el(q, x, y, narrow ? 1 : 2, 2, '#f2dc58'); R(q, x - (narrow ? 0 : 1), y - 1, narrow ? 2 : 3, 3, '#0b0a12'); R(q, x, y - 1, 1, 1, '#fff'); };
+  function head(hx, hy, turn, t) { // turn 0 正面、1 微側、2 側面
+    const shut = (t % 4.3) < .13;
+    R(q, hx - 6, hy + 9, 12, 2, '#d8566a'); el(q, hx + 1 + turn * 2, hy + 12, 2, 2, '#f6d478'); // 項圈鈴鐺
+    if (turn === 2) ear(hx + 3, hy - 13, .6, FAR); else ear(hx + 7 - turn, hy - 13, 1, FUR);
+    ear(hx - 6 + turn, hy - 13, turn === 2 ? -.6 : -1, FUR);
+    el(q, hx, hy, 12, 10, RIM); el(q, hx, hy + 1, 11, 9, FUR);
+    let nx, ny = hy + 4;
+    if (turn === 0) { el(q, hx, hy + 5, 8, 4, FUR); eye(hx - 4, hy + 1, shut); eye(hx + 5, hy + 1, shut); nx = hx; }
+    else if (turn === 1) { el(q, hx + 6, hy + 5, 7, 4, FUR); eye(hx + 1, hy + 1, shut); eye(hx + 9, hy + 1, shut, true); nx = hx + 7; }
+    else { el(q, hx + 10, hy + 5, 5, 4, RIM); el(q, hx + 9, hy + 5, 5, 4, FUR); eye(hx + 5, hy, shut); nx = hx + 13; ny = hy + 3; }
+    R(q, nx, ny, 2, 2, '#e88aa0'); R(q, nx - 1, ny + 3, 1, 1, RIM); if (turn < 2) R(q, nx + 2, ny + 3, 1, 1, RIM);
+    q.globalAlpha = .5; if (turn < 2) { R(q, nx - 11, ny, 5, 1, '#cfd8ee'); R(q, nx - 10, ny + 2, 4, 1, '#cfd8ee'); R(q, nx + 7, ny, 5, 1, '#cfd8ee'); R(q, nx + 7, ny + 2, 4, 1, '#cfd8ee'); } else { R(q, nx - 10, ny + 1, 7, 1, '#cfd8ee'); R(q, nx - 9, ny + 3, 6, 1, '#cfd8ee'); } q.globalAlpha = 1; // 鬍鬚
+    const cx = hx + turn * 2, r = turn === 2 ? 18 : 17; // 透明頭盔
+    q.fillStyle = 'rgba(175,230,255,.11)'; q.beginPath(); q.arc(cx, hy, r, 0, 7); q.fill();
+    q.strokeStyle = 'rgba(205,243,255,.8)'; q.lineWidth = 1; q.beginPath(); q.arc(cx, hy, r, 0, 7); q.stroke();
+    q.strokeStyle = 'rgba(255,255,255,.85)'; q.lineWidth = 2; q.beginPath(); q.arc(cx, hy, r - 3, 3.6, 4.4); q.stroke();
+    R(q, hx - 8, hy + 14, 17, 3, '#8fa2bc'); R(q, hx - 8, hy + 14, 17, 1, '#e2eefc');
+  }
+  // 沿著幾個點畫出由粗到細的肢體
+  function tube(pts, r0, r1, col) {
+    const seg = pts.length - 1;
+    for (let k = 0; k < seg; k++) { const [ax, ay] = pts[k], [bx, by] = pts[k + 1], n = Math.ceil(Math.hypot(bx - ax, by - ay));
+      for (let i = 0; i <= n; i++) { const u = (k + i / n) / seg, r = Math.round(r0 + (r1 - r0) * u); el(q, Math.round(ax + (bx - ax) * i / n), Math.round(ay + (by - ay) * i / n), r, r, col); } }
+  }
+  // 在一圈關鍵姿勢之間平順地內插（u：0～1 循環）
+  function cycle(keys, u) {
+    const n = keys.length, f = ((u % 1) + 1) % 1 * n, i = f | 0, v = f - i;
+    return keys[i].map((_, j) => { const p0 = keys[(i + n - 1) % n][j], p1 = keys[i][j], p2 = keys[(i + 1) % n][j], p3 = keys[(i + 2) % n][j]; return .5 * (2 * p1 + (p2 - p0) * v + (2 * p0 - 5 * p1 + 4 * p2 - p3) * v * v + (3 * p1 - p0 - 3 * p2 + p3) * v * v * v); });
+  }
+  // [肘 x, 肘 y, 掌 x, 掌 y]：往前伸 → 往下抓水 → 往後推 → 收回胸前
+  const FORE = [[17, 8, 27, 10], [15, 12, 20, 18], [7, 11, 5, 16], [9, 11, 15, 11]];
+  // [膝 x, 膝 y, 掌 x, 掌 y]：收腿 → 蹬出 → 伸直滑行 → 彎回
+  const HIND = [[-6, 12, -15, 14], [-17, 10, -26, 12], [-21, 5, -33, 3], [-14, 8, -23, 13]];
+  function swimBody(t, ph) {
+    const u = ph / (Math.PI * 2), wave = k => Math.sin(ph - k) * 1.6;
+    for (let i = 0; i < 26; i++) { const v = i / 25; el(q, Math.round(-14 - i * 1.05), Math.round(wave(2 + v * 4) * (1 + v * 2.2) - v * 4), 2, i < 18 ? 2 : 1, FUR); R(q, Math.round(-15 - i * 1.05), Math.round(wave(2 + v * 4) * (1 + v * 2.2) - v * 4) - 3, 2, 1, RIM); }
+    const legs = far => {
+      const col = far ? FAR : FUR, o = far ? .5 : 0, dx = far ? 3 : 0, dy = far ? -2 : 0;
+      const [kx, ky, px, py] = cycle(HIND, u + o), [ex, ey, fx, fy] = cycle(FORE, u + o + .25);
+      tube([[-11 + dx, 2 + dy], [kx + dx, ky + dy], [px + dx, py + dy]], 4, 2, col); el(q, Math.round(px + dx - 1), Math.round(py + dy), 2, 2, col); R(q, px + dx - 3, py + dy + 1, 3, 1, RIM);
+      tube([[7 + dx, 3 + dy], [ex + dx, ey + dy], [fx + dx, fy + dy]], 3, 2, col); el(q, Math.round(fx + dx + 1), Math.round(fy + dy), 3, 2, col); R(q, fx + dx, fy + dy + 2, 4, 1, RIM);
+    };
+    legs(true);
+    const spine = [[-12, 2 + wave(1.8)], [-4, 1 + wave(1.1)], [4, 0 + wave(.5)], [11, -1 + wave(0)]];
+    spine.forEach(([x, y], i) => el(q, x, Math.round(y) - 1, [8, 7, 8, 7][i], [7, 6, 7, 7][i], RIM));
+    spine.forEach(([x, y], i) => el(q, x, Math.round(y), [8, 7, 8, 7][i], [6, 5, 7, 6][i], FUR));
+    legs(false);
+    const ty = Math.round(wave(.8));
+    R(q, -9, -10 + ty, 12, 6, '#d9a93c'); R(q, -8, -10 + ty, 10, 2, '#f6d478'); R(q, 3, -8 + ty, 2, 3, '#475064'); R(q, -5, -4 + ty, 2, 9, '#5a3d2c');
+  }
+  function cat(x, y, d, t, mode, ph, turn, tilt) { // mode：walk／stand／swim／float
+    q = kq; q.clearRect(0, 0, 110, 96); q.save(); q.translate(52, 52);
+    const float = mode === 'float';
+    let hx = 11, hy = -11; // 頭相對身體中心
+    if (mode === 'swim') { swimBody(t, ph); hx = 16; hy = -10 + Math.sin(ph - .2) * 1.2; }
+    else {
+      for (let i = 0; i < 24; i++) { const u = i / 23, tx = -13 - Math.sin(u * 2.4) * 8 + Math.sin(t * 2.2 + u * 3) * u * (float ? 5 : 3), ty = -1 - u * 20; el(q, Math.round(tx), Math.round(ty), 2, 2, FUR); R(q, Math.round(tx) - 1, Math.round(ty) - 3, 2, 1, RIM); }
+      const legs = far => {
+        const col = far ? FAR : FUR, o = far ? Math.PI : 0, dx = far ? 5 : 0, bx = -11 + dx, fx = 6 + dx;
+        if (float) { const k = Math.sin(t * 1.8 + o) * 2; limb(bx, 4, bx - 9 + k, 11 + k, col); limb(fx, 4, fx + 9 - k, 10 - k, col); }
+        else [[bx, o], [fx, o + Math.PI]].forEach(([lx, p]) => { const w = mode === 'walk' ? Math.sin(ph + p) * 4 : 0, lift = mode === 'walk' ? Math.max(0, Math.cos(ph + p)) * 3 : 0; limb(lx, 4, lx + w, 13 - lift, col); });
+      };
+      legs(true); el(q, -1, 1, 15, 8, RIM); el(q, -1, 2, 14, 7, FUR); el(q, -10, 2, 6, 7, FUR); el(q, 8, 1, 6, 7, FUR); legs(false);
+      R(q, -10, -10, 11, 6, '#d9a93c'); R(q, -9, -10, 9, 2, '#f6d478'); R(q, 1, -8, 2, 3, '#475064'); R(q, -6, -4, 2, 8, '#5a3d2c');
+      hy += mode === 'walk' ? -Math.abs(Math.sin(ph)) : Math.sin(t * 2) * .7;
+    }
+    q.restore();
+    q = hq; q.clearRect(0, 0, 64, 56); head(30, 26, turn, t); q = kq;
+    // 頭接在脖子上，傾斜角度只有身體的三分之一
+    const co = Math.cos(-tilt), si = Math.sin(-tilt), ax = hx * co - hy * si, ay = hx * si + hy * co;
+    c.save(); c.imageSmoothingEnabled = false; c.translate(Math.round(x), Math.round(y - 18)); c.scale(d * 1.3, 1.3);
+    c.save(); c.rotate(-tilt); c.drawImage(kit, -52, -52); c.restore();
+    c.translate(Math.round(ax), Math.round(ay)); c.rotate(-tilt * .32); c.drawImage(skull, -30, -26); c.restore();
+  }
+
+  function hole(g, x, y, r, t) {
+    const n = r * 9 | 0; for (let i = 0; i < n; i++) { const u = (i * .618 + t * .25) % 1, d = r * (.95 + 1.5 * (1 - u) ** 1.6), a = i * i * 1.37 + 5 * u * u + t; g.globalAlpha = Math.min(1, u * 3); R(g, x + Math.cos(a) * d, y + Math.sin(a) * d, i % 5 ? 1 : 2, 1, COL[i % 5]); } g.globalAlpha = 1;
+    el(g, x, y, r + 1, r + 1, '#c58bff'); el(g, x, y, r, r, '#020006');
+  }
+  function fishy(g, x, y, d, col) { x = Math.round(x); y = Math.round(y); el(g, x, y, 4, 2, col); R(g, x - d * 7, y - 2, 3, 5, col); R(g, x + d * 2, y - 1, 1, 1, ink); }
+  function weed(g, x, y, h, a, b, t) { for (let j = 0; j < h; j++) { const dx = Math.round(Math.sin(j / 7 + x + t) * (1 + j / 12)); R(g, x + dx, y - j, 3, 1, a); if (j % 7 === 0) { R(g, x + dx + 3, y - j - 1, 4, 2, b); R(g, x + dx - 4, y - j - 4, 4, 2, a); } } }
+  function stars(g, w, h, n, t) { for (let i = 0; i < n; i++) { g.globalAlpha = .35 + .6 * Math.abs(Math.sin(t * .8 + i * 1.7)); const s = i % 9 ? 1 : 2; R(g, (i * i * 7.31) % w, (i * 61.803) % h, s, s, i % 4 ? '#f0e6ff' : '#8fe0ff'); } g.globalAlpha = 1; }
+
+  // —— 背景：上面是宇宙，下面是海洋，小黑貓在中間 ——
+  let vw = 0, vh = 0, k = 1, leaving = -1, leaveAt = 0, facing = 1;
+  function size() { k = Math.max(1, Math.min(innerHeight / 290, innerWidth / 250)); const w = Math.ceil(innerWidth / k), h = Math.ceil(innerHeight / k); if (w !== vw || h !== vh) { vw = cv.width = w; vh = cv.height = h; } c.imageSmoothingEnabled = false; }
+  function sky(t) {
+    const st = $('stage').getBoundingClientRect(), mx = (st.left + st.width / 2) / k, my = (st.top + st.height / 2) / k, sea = Math.round(my + 16);
+    let g = c.createLinearGradient(0, 0, 0, sea); g.addColorStop(0, '#0a0520'); g.addColorStop(.7, '#2c1560'); g.addColorStop(1, '#6a3a92'); c.fillStyle = g; c.fillRect(0, 0, vw, sea + 4);
+    stars(c, vw, sea, 170, t); const hx = vw * .85, hy = Math.max(26, sea * .34); hole(c, hx, hy, 11, t);
+    g = c.createLinearGradient(0, sea, 0, vh); g.addColorStop(0, '#3fa5e0'); g.addColorStop(.25, '#1c6cb6'); g.addColorStop(1, '#0a2f66');
+    for (let x = 0; x < vw; x += 2) { const y = sea + Math.round(Math.sin(x * .06 + t * 1.6) * 2 + Math.sin(x * .023 - t) * 2); c.fillStyle = g; c.fillRect(x, y, 2, vh - y); R(c, x, y, 2, 2, '#d8f4ff'); }
+    c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const x = i * vw / 5 + Math.sin(t * .35 + i) * 12; c.fillStyle = `rgba(120,200,255,${.07 + .03 * Math.sin(t * .7 + i * 2)})`; c.beginPath(); c.moveTo(x, sea + 5); c.lineTo(x + 26, sea + 5); c.lineTo(x - 30, vh); c.lineTo(x - 90, vh); c.fill(); } c.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 9; i++) { const d = i % 2 ? 1 : -1, w = vw + 40, x = ((i * 83 + d * t * (7 + i)) % w + w) % w - 20; fishy(c, x, sea + 24 + (i * 47) % Math.max(20, vh - sea - 50), d, i % 3 ? '#7fc4ea' : '#ffb870'); }
+    for (let x = 0; x < vw; x += 2) R(c, x, vh - 9 - Math.sin(x * .05) * 4, 2, 20, '#0b2f5e'); for (let i = 0; i < 9; i++) weed(c, i * vw / 8 + (i % 2) * 9, vh - 6, 22 + (i * 13) % 26, '#125662', '#1f7a78', t);
+    for (let i = 0; i < 26; i++) { const y = vh - (i * 53 + t * (9 + i % 5 * 3)) % (vh - sea); R(c, (i * 97) % vw + Math.sin(t * 2 + i) * 2, y, 1 + (i % 6 === 0), 1 + (i % 6 === 0), '#d8f4ffaa'); }
+    const u = leaving < 0 ? 0 : Math.min(1, (performance.now() - leaveAt) / 1100), e = u * u * (3 - 2 * u), bob = Math.sin(t * 1.8) * 3, base = Math.min(1.35, st.height / k / 78);
+    if (leaving === 1) { facing = 1; pose(mx + (hx - mx) * e, my + bob + (hy - my) * e, base * (1 - e * .95), 9 * u * u, 'float', t); }
+    else if (leaving === 0) pose(mx, my + bob + (vh + 50 - my) * e, base, facing * Math.min(1.1, u * 3), 'swim', t);
+    else pose(mx, my + bob, base, 0, 'float', t);
+  }
+  function pose(x, y, s, a, mode, t) { c.save(); c.translate(x, y); c.rotate(a); c.scale(s, s); cat(0, 18, facing, t, mode, t * 9, mode === 'swim' ? 2 : 0, mode === 'float' ? .1 * Math.sin(t * 1.3) : 0); c.restore(); }
+
+  // —— 章節卡片 ——
+  const THUMB = [
+    (g, t) => { const s = g.createLinearGradient(0, 0, 0, 58); s.addColorStop(0, '#3fa5e0'); s.addColorStop(1, '#104e90'); g.fillStyle = s; g.fillRect(0, 0, 120, 58); R(g, 0, 49, 120, 9, '#6a9cc0'); R(g, 0, 49, 120, 1, '#a9d4ea');
+      weed(g, 10, 52, 30, '#24705e', '#3d9878', t); weed(g, 104, 52, 22, '#24705e', '#3d9878', t); R(g, 44, 34, 32, 18, '#6b3b27'); R(g, 44, 27, 32, 9, '#8c5438'); R(g, 44, 35, 32, 1, ink); [47, 70].forEach(x => R(g, x, 27, 3, 25, '#d9ac55')); R(g, 57, 32, 6, 8, '#f6dc95'); R(g, 59, 35, 2, 3, ink);
+      fishy(g, (t * 9) % 140 - 10, 14, 1, '#ffb870'); fishy(g, 130 - (t * 7) % 140, 24, -1, '#bfe9ff'); for (let i = 0; i < 8; i++) R(g, 12 + i * 14, 48 - (t * 8 + i * 17) % 48, 1, 1, '#e8fbff'); },
+    (g, t) => { const s = g.createLinearGradient(0, 0, 0, 58); s.addColorStop(0, '#0a0520'); s.addColorStop(1, '#3a1a5e'); g.fillStyle = s; g.fillRect(0, 0, 120, 58); stars(g, 120, 58, 60, t); el(g, 16, 44, 9, 9, '#a5522f'); el(g, 14, 42, 6, 6, '#e08a52'); hole(g, 62, 29, 12, t); }
+  ];
+  const clockText = s => `${s >= 3600 ? Math.floor(s / 3600) + ' 時 ' : ''}${s >= 60 ? Math.floor(s / 60) % 60 + ' 分 ' : ''}${s % 60} 秒`;
+  const thumbs = [];
+  function showCards(hello) {
+    const me = catSave.record(); thumbs.length = 0; $('cards').replaceChildren();
+    CHAPTERS.forEach((ch, i) => {
+      const open = me.u > i, b = document.createElement('button'), pic = document.createElement('canvas'), box = document.createElement('div'); pic.width = 120; pic.height = 58; thumbs.push(pic.getContext('2d'));
+      const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; box.append(e); };
+      add('small', `第${'一二三四五六'[i]}章`); add('b', (open ? '' : '🔒 ') + ch.name);
+      add('span', !open ? `完成第${'一二三四五六'[i - 1]}章就會打開` : i === 0 && me.t ? `最快 ${clockText(me.t)}，金幣最多 ${me.c}／3 枚` : i === 0 ? '打開海底的寶箱' : me.g & 16 ? '四樣東西都修好，門打開了！' : me.g ? `門上的燈亮了 ${[1, 2, 4, 8].filter(b => me.g & b).length}／4 盞` : '黑洞的另一頭，有什麼呢？');
+      b.type = 'button'; b.className = `card ${ch.cls}${open ? '' : ' locked'}`; if (!open) b.setAttribute('aria-disabled', 'true'); b.append(pic, box);
+      b.onclick = () => { if (leaving >= 0) return; if (!open) { beep(150, .25, 'sawtooth'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); $('say').textContent = `先完成第${'一二三四五六'[i - 1]}章，這裡才會打開喔！`; return; } leave(i); };
+      b.onmouseenter = () => { facing = i ? 1 : -1; }; $('cards').append(b);
+    });
+    $('who').hidden = true; $('pick').hidden = false; $('say').textContent = hello;
+  }
+  function leave(i) {
+    leaving = i; leaveAt = performance.now(); (i ? [700, 560, 420, 300] : [520, 440, 360, 290]).forEach((f, n) => setTimeout(() => beep(f, .2), n * 170));
+    $('fade').style.background = i ? '#efe4ff' : '#0b3f86'; setTimeout(() => $('fade').classList.add('on'), calm ? 0 : 700);
+    setTimeout(() => { location.href = CHAPTERS[i].file + '#' + catSave.tail(); }, calm ? 500 : 1250);
+  }
+  $('who').onsubmit = e => {
+    e.preventDefault(); const known = catSave.enter($('name').value); if (!known) { $('name').placeholder = '先寫下名字喔'; $('name').value = ''; $('name').focus(); return; }
+    $('name').blur(); beep(660, .15); setTimeout(() => beep(880, .25), 120); showCards(catSave.record().t || catSave.record().u > 1 ? `${known}，歡迎回來！想去哪一章？` : `${known}，準備好就出發吧！`);
+  };
+  document.querySelector('.swap').onclick = () => { catSave.enter(''); $('name').value = ''; $('pick').hidden = true; $('who').hidden = false; $('name').focus(); };
+  $('name').value = catSave.name;
+  if (catSave.came) showCards(`${catSave.name}，想去哪一章？`); // 從章節回來，不用再打一次名字
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); // 按瀏覽器「上一頁」回來時更新進度
+  let drawn = 0;
+  (function frame(now) { requestAnimationFrame(frame); if (now - drawn < 30) return; drawn = now; const t = calm && leaving < 0 ? 3 : now / 1000; size(); sky(t); if (!$('pick').hidden) thumbs.forEach((g, i) => THUMB[i] && THUMB[i](g, t)); })(performance.now());
+})();
+</script>
+</body>
+</html>
