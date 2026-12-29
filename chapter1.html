@@ -904,7 +904,7 @@ window.catSave = (() => {
   const KEY = 'cat_escape_save', LAST = 2; let ok = false, came = false; // LAST＝最後一章
   const clean = s => Array.from(String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim()).slice(0, 12).join('');
   const num = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v) || 0));
-  const tidy = r => ({ u: num(r && r.u, 1, LAST), t: num(r && r.t, 0, 359999), c: num(r && r.c, 0, 3), g: num(r && r.g, 0, 31) }); // u＝開到第幾章 t＝最快秒數 c＝最多金幣 g＝第二章亮的燈（16＝門已打開）
+  const tidy = r => ({ u: num(r && r.u, 1, LAST), t: num(r && r.t, 0, 359999), c: num(r && r.c, 0, 3), g: num(r && r.g, 0, 4095) }); // u＝開到第幾章 t＝最快秒數 c＝最多金幣 g＝第二章亮的燈（16＝門已打開、32＝走廊的門、64＝回到家、128～1024＝密室的晶石、2048＝密室的門）
   let db = { last: '', players: {} };
   function read() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d.players === 'object' && d.players) db = { last: clean(d.last), players: d.players }; } catch {} }
   function write() { try { localStorage.setItem(KEY, JSON.stringify(db)); ok = true; } catch {} }
@@ -1598,12 +1598,13 @@ function drawClock() {
     const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a) || 1;
     const F = (n, d) => { const g = gcd(n, d); return [n / g, d / g]; };
     const fr = (n, d) => `<span class="frac"><b>${n}</b><i>${d}</i></span>`;
-    const add = (n, d) => ({ op: '+', n, d }), sub = (n, d) => ({ op: '−', n, d }), times = (n, d) => ({ op: '×', n, d });
+    const add = (n, d) => ({ op: '+', n, d }), sub = (n, d) => ({ op: '−', n, d }), part = (k, d, by) => ({ op: '+', n: k, d, k, by }); // part(2, 3, '的')：倒入 2 鍋的 1/3
+    const amount = t => t.k ? `${t.k} 鍋 ${t.by} ${fr(1, t.d)}` : fr(t.n, t.d) + (t.unit || '');
     const POTIONS = [
       { name: '月光藥水', t: [8, 12], color: '#9fd8ff', tools: [add(1, 3), add(1, 4)], story: '古書上寫著：月光露要裝到 ' },
       { name: '森林藥水', t: [10, 12], color: '#63f5b0', tools: [add(1, 2), add(1, 3), add(1, 4)], story: '兩種藥草汁混在一起，總共要 ' },
       { name: '夜影藥水', t: [10, 24], color: '#d96adf', tools: [add(3, 4), add(2, 3), sub(1, 3), sub(1, 2)], story: '太濃的部分要舀出來，最後剛好剩下 ' },
-      { name: '覺醒藥水', t: [10, 36], color: '#ffd257', tools: [add(1, 2), add(1, 3), times(1, 2), times(1, 3)], story: '縮小咒會讓鍋裡的藥水變成原來的幾分之一。最後要得到 ' }
+      { name: '覺醒藥水', t: [22, 24], color: '#ffd257', tools: [part(2, 3, '的'), part(3, 4, '×'), { ...sub(1, 2), unit: ' 鍋' }], story: `這次的藥材很多，每次只能倒入「整鍋的幾分之一」。小心別滿出來！最後要得到 ` }
     ];
     let lv = 0, pot = [0, 1], history = [], tick = 1;
     function renderPot() {
@@ -1612,8 +1613,8 @@ function drawClock() {
       $('bottles').innerHTML = '';
       p.tools.forEach(t => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'bottle';
-        const icon = t.op === '×' ? '✨' : `<svg viewBox="0 0 12 16" shape-rendering="crispEdges"><path fill="#fdf1d0" d="M4 0h4v5h2v2h1v9H1V7h1V5h2z"/><path fill="${p.color}" d="M2 9h8v6H2z"/></svg>`;
-        b.innerHTML = `${icon}<span>${{ '+': '倒入', '−': '舀出', '×': '縮小咒 ×' }[t.op]} ${fr(t.n, t.d)}</span>`;
+        const icon = `<svg viewBox="0 0 12 16" shape-rendering="crispEdges"><path fill="#fdf1d0" d="M4 0h4v5h2v2h1v9H1V7h1V5h2z"/><path fill="${p.color}" d="M2 9h8v6H2z"/></svg>`;
+        b.innerHTML = `${icon}<span>${{ '+': '倒入', '−': '舀出' }[t.op]} ${amount(t)}</span>`;
         b.onclick = () => pour(t, b); $('bottles').appendChild(b);
       });
       const h = 108 * pot[0] / pot[1];
@@ -1625,10 +1626,10 @@ function drawClock() {
     function pour(t, b) {
       if (lv >= 4) return;
       const [a, c] = pot;
-      const next = t.op === '×' ? F(a * t.n, c * t.d) : F(a * t.d + (t.op === '+' ? 1 : -1) * t.n * c, c * t.d);
+      const next = F(a * t.d + (t.op === '+' ? 1 : -1) * t.n * c, c * t.d);
       if (next[0] < 0) return void ($('potMsg').textContent = '鍋裡沒有那麼多可以舀。');
       if (next[0] > next[1]) { beep(150, 0.3, 'sawtooth'); return void ($('potMsg').textContent = '快滿出來了！超過 1 鍋，不能再倒。'); }
-      pot = next; history.push(`${t.op}${fr(t.n, t.d)}`); $('potMsg').textContent = '';
+      pot = next; history.push(`${t.op}${t.k ? `(${amount(t)})` : amount(t)}`); $('potMsg').textContent = '';
       beep(300 + 400 * next[0] / next[1], 0.18, 'triangle');
       b.classList.add('pour'); setTimeout(renderPot, 220);
     }
