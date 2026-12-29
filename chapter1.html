@@ -901,7 +901,7 @@ body input:not([readonly]):not([type=range]){-webkit-user-select:text;user-selec
 /* ===== 玩家存檔（三個檔案共用同一段）=====
    進度存在這台裝置的瀏覽器裡，換頁時也會跟著網址的 # 一起帶過去 */
 window.catSave = (() => {
-  const KEY = 'cat_escape_save', LAST = 2; let ok = false, came = false; // LAST＝最後一章
+  const KEY = 'cat_escape_save', LAST = 5; let ok = false, came = false; // LAST＝最後一章
   const clean = s => Array.from(String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim()).slice(0, 12).join('');
   const num = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v) || 0));
   const tidy = r => ({ u: num(r && r.u, 1, LAST), t: num(r && r.t, 0, 359999), c: num(r && r.c, 0, 3), g: num(r && r.g, 0, 4095) }); // u＝開到第幾章 t＝最快秒數 c＝最多金幣 g＝第二章亮的燈（16＝門已打開、32＝走廊的門、64＝回到家、128～1024＝密室的晶石、2048＝密室的門）
