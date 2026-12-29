@@ -121,6 +121,7 @@ window.catSave = (() => {
 (() => {
   /* ========== 要改內容，主要改這一區 ========== */
   const MENU = 'index.html', WALK = true; // WALK：true 用走的和跳的，false 用飄的
+  const TEACHER = 'Han'; // 老師的名字，要和 index.html 裡的一樣
 
   const W = 2000, START = [176, -14], HELLO = '太空船降落在一片叢林裡。點地上就能走，點高一點會跳起來。';
   const INFO = { // 代號: [名稱, 靠近看的文字]
@@ -130,7 +131,7 @@ window.catSave = (() => {
     totem: ['圖騰柱', '四張臉疊在一起，每一張好像都可以轉動。'], temple: ['古老神殿', '石門關得緊緊的，門上有一圈凹下去的圖案。'], monkey: ['猴子', '牠倒掛著看你，尾巴捲著一把閃亮亮的東西。'],
     slab: ['石板', '刻著像文字又像圖畫的記號。'], crate: ['藤蔓箱子', '藤蔓把箱子緊緊纏住，打不開。'], cave: ['神祕洞穴', '洞裡吹出熱熱的風，深處隱隱約約有紅光。']
   };
-  const GO = { cave: ['先去第四章看看', 'chapter4.html'] };
+  const GO = { cave: ['往第四章', 'chapter4.html', 4] };
   // 之後要放謎題時：在這裡加上「代號: (stage, side) => { … }」，點開那樣東西就會執行
   const PLAY = {
   };
@@ -232,7 +233,8 @@ window.catSave = (() => {
     if (PLAY[id]) return PLAY[id](stage, side);
     const m = 16, [e, g] = canvas(w + m * 2, h + m * 2); e.className = 'pic'; e.style.aspectRatio = `${w + m * 2}/${h + m * 2}`; stage.append(e);
     live = t => { const own = c; c = g; g.clearRect(0, 0, e.width, e.height); g.drawImage(art[i], m, m); if (anim) anim(m, m, t); c = own; };
-    P(text); if (GO[id]) B(GO[id][0], () => { shut(); leaveTo(GO[id][1]); }, true);
+    P(text); const go = GO[id], ok = go && (!go[2] || catSave.record().u >= go[2] || catSave.name.normalize('NFKC').trim().toLowerCase() === TEACHER.toLowerCase()); // go[2]＝要開到第幾章才能過去
+    if (go && !ok) P('現在還過不去。'); if (ok) B(GO[id][0], () => { shut(); leaveTo(GO[id][1]); }, true);
   }
   stage.addEventListener('pointerdown', e => { if (act.down) act.down(e); }); addEventListener('pointerup', e => { if (act.up) act.up(e); });
   // —— 操作 ——
