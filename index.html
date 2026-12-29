@@ -44,6 +44,7 @@ input::placeholder{color:#5f7c9c;font-weight:700}
 @media(prefers-reduced-motion:reduce){.card,.card.no{transition:none;animation:none}}
 #who{max-width:440px}#pick{width:min(1060px,100%)}#cards{grid-template-columns:repeat(5,1fr);gap:14px}.card div{padding:9px 12px 12px}.card b{font-size:22px;white-space:nowrap}.card span{font-size:15px}
 .card.three{border-color:#9fdc7a;background:#1f4a2c;box-shadow:0 0 20px #76bb5866}.card.three small{color:#d0f0b8}.card.four{border-color:#ff9a4c;background:#5a1f1a;box-shadow:0 0 20px #ff7a2c66}.card.four small{color:#ffd0a8}.card.five{border-color:#7dffce;background:#1c2a6a;box-shadow:0 0 20px #6fd8ff66}.card.five small{color:#c4fff0}
+.card.locked:is(.three,.four,.five){border-color:#77738c;background:#2b2838;box-shadow:none}.card.locked:is(.three,.four,.five) small{color:#c9c5d8}
 @media(max-width:1000px){#cards{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:560px){#cards{grid-template-columns:1fr 1fr;gap:10px}.card div{padding:7px 10px 9px}.card b{font-size:18px}.card span{font-size:14px;min-height:3em}#stage{min-height:120px}}
 @media(max-height:500px) and (min-width:600px){.card span{display:none}.card b{font-size:17px}#stage{min-height:0}}
@@ -111,10 +112,12 @@ window.catSave = (() => {
 (() => {
   /* ========== 要改內容，主要改這一區 ========== */
   const TITLE = '小黑貓密室大冒險';
+  const TEACHER = 'Han'; // 老師的名字：輸入這個名字，全部章節都會打開（大小寫都可以）。要改的話，第三～五章的檔案裡也有一行一樣的，要一起改
+  const isTeacher = (n = catSave.name) => n.normalize('NFKC').trim().toLowerCase() === TEACHER.toLowerCase();
   const CHAPTERS = [ // 檔案要和 index.html 放在同一個資料夾
     { name: '海洋', file: 'chapter1.html', cls: 'one' },
     { name: '黑洞', file: 'chapter2.html', cls: 'two' },
-    // building: true＝謎題還沒放，先不上鎖。謎題做好後把它刪掉，就會變成「完成前一章才打開」
+    // building: true＝謎題還沒放，卡片打開後會寫「謎題準備中」。謎題做好後把它刪掉
     { name: '叢林世界', file: 'chapter3.html', cls: 'three', fade: '#fff3cf', building: true },
     { name: '地核與恐龍', file: 'chapter4.html', cls: 'four', fade: '#ffd9a8', building: true },
     { name: '手機虛擬時空', file: 'chapter5.html', cls: 'five', fade: '#d4f4ff', building: true }
@@ -260,10 +263,10 @@ window.catSave = (() => {
   function showCards(hello) {
     const me = catSave.record(); thumbs.length = 0; $('cards').replaceChildren();
     CHAPTERS.forEach((ch, i) => {
-      const open = me.u > i || ch.building, b = document.createElement('button'), pic = document.createElement('canvas'), box = document.createElement('div'); pic.width = 120; pic.height = 58; thumbs.push(pic.getContext('2d'));
+      const open = isTeacher() || me.u > i || (i === 2 && me.g & 64) > 0, b = document.createElement('button'), pic = document.createElement('canvas'), box = document.createElement('div'); pic.width = 120; pic.height = 58; thumbs.push(pic.getContext('2d'));
       const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; box.append(e); };
       add('small', `第${'一二三四五六'[i]}章`); add('b', (open ? '' : '🔒 ') + ch.name);
-      add('span', ch.building ? '地圖搭好了，謎題準備中' : !open ? `完成第${'一二三四五六'[i - 1]}章就會打開` : i === 0 && me.t ? `最快 ${clockText(me.t)}，金幣最多 ${me.c}／3 枚` : i === 0 ? '打開海底的寶箱' : me.g & 64 ? '太空船發動，小黑貓回家了！' : me.g & 2048 ? '密室的門開了，前面是駕駛艙' : me.g & 32 ? '走廊的門開了，前面是船長的密室' : me.g & 16 ? '門打開了，後面有一條走廊……' : me.g ? `門上的燈亮了 ${[1, 2, 4, 8].filter(b => me.g & b).length}／4 盞` : '黑洞的另一頭，有什麼呢？');
+      add('span', open && ch.building ? '地圖搭好了，謎題準備中' : !open ? `完成第${'一二三四五六'[i - 1]}章就會打開` : i === 0 && me.t ? `最快 ${clockText(me.t)}，金幣最多 ${me.c}／3 枚` : i === 0 ? '打開海底的寶箱' : me.g & 64 ? '太空船發動，小黑貓回家了！' : me.g & 2048 ? '密室的門開了，前面是駕駛艙' : me.g & 32 ? '走廊的門開了，前面是船長的密室' : me.g & 16 ? '門打開了，後面有一條走廊……' : me.g ? `門上的燈亮了 ${[1, 2, 4, 8].filter(b => me.g & b).length}／4 盞` : '黑洞的另一頭，有什麼呢？');
       b.type = 'button'; b.className = `card ${ch.cls}${open ? '' : ' locked'}`; if (!open) b.setAttribute('aria-disabled', 'true'); b.append(pic, box);
       b.onclick = () => { if (leaving >= 0) return; if (!open) { beep(150, .25, 'sawtooth'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); $('say').textContent = `先完成第${'一二三四五六'[i - 1]}章，這裡才會打開喔！`; return; } leave(i); };
       b.onmouseenter = () => { facing = i ? 1 : -1; }; $('cards').append(b);
@@ -277,10 +280,10 @@ window.catSave = (() => {
   }
   $('who').onsubmit = e => {
     e.preventDefault(); const known = catSave.enter($('name').value); if (!known) { $('name').placeholder = '先寫下名字喔'; $('name').value = ''; $('name').focus(); return; }
-    $('name').blur(); beep(660, .15); setTimeout(() => beep(880, .25), 120); showCards(catSave.record().t || catSave.record().u > 1 ? `${known}，歡迎回來！想去哪一章？` : `${known}，準備好就出發吧！`);
+    $('name').blur(); beep(660, .15); setTimeout(() => beep(880, .25), 120); showCards(isTeacher() ? '老師好！全部章節都打開了' : catSave.record().t || catSave.record().u > 1 ? `${known}，歡迎回來！想去哪一章？` : `${known}，準備好就出發吧！`);
   };
   document.querySelector('.swap').onclick = () => { catSave.enter(''); $('name').value = ''; $('pick').hidden = true; $('who').hidden = false; $('name').focus(); };
-  $('name').value = catSave.name;
+  $('name').value = isTeacher() ? '' : catSave.name; // 不把老師的名字留在輸入框裡
   if (catSave.came) showCards(`${catSave.name}，想去哪一章？`); // 從章節回來，不用再打一次名字
   addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); // 按瀏覽器「上一頁」回來時更新進度
   let drawn = 0;
