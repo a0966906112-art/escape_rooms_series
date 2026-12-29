@@ -121,6 +121,7 @@ window.catSave = (() => {
 (() => {
   /* ========== 要改內容，主要改這一區 ========== */
   const MENU = 'index.html', WALK = true; // WALK：true 用走的和跳的，false 用飄的
+  const TEACHER = 'Han'; // 老師的名字，要和 index.html 裡的一樣
 
   const W = 2060, START = [120, -14], HELLO = '這裡是地球的最深處，竟然住著恐龍！走路小聲一點。';
   const INFO = { // 代號: [名稱, 靠近看的文字]
@@ -129,7 +130,7 @@ window.catSave = (() => {
     gems: ['水晶叢', '每一根水晶的顏色和高度都不同，敲一敲會發出聲音。'], drill: ['鑽地機', '是誰把這台機器開到這裡的？儀表板上積滿了灰塵。'], rex: ['睡著的暴龍', '呼嚕……呼嚕……千萬不要吵醒牠。'], prints: ['大腳印', '一整排腳印，有大有小，往不同的方向走。'],
     neck: ['長頸龍', '脖子好長，牠看得到你看不到的地方。'], pillar: ['能量柱', '柱子裡的光一格一格往上升，到一半就停住了。'], phone: ['發光的手機', '地核裡怎麼會有手機？螢幕亮著，好像有一股力量想把你吸進去。']
   };
-  const GO = { rope: ['回第三章', 'chapter3.html'], phone: ['先去第五章看看', 'chapter5.html'] };
+  const GO = { rope: ['回第三章', 'chapter3.html'], phone: ['往第五章', 'chapter5.html', 5] };
   // 之後要放謎題時：在這裡加上「代號: (stage, side) => { … }」，點開那樣東西就會執行
   const PLAY = {
   };
@@ -223,7 +224,8 @@ window.catSave = (() => {
     if (PLAY[id]) return PLAY[id](stage, side);
     const m = 16, [e, g] = canvas(w + m * 2, h + m * 2); e.className = 'pic'; e.style.aspectRatio = `${w + m * 2}/${h + m * 2}`; stage.append(e);
     live = t => { const own = c; c = g; g.clearRect(0, 0, e.width, e.height); g.drawImage(art[i], m, m); if (anim) anim(m, m, t); c = own; };
-    P(text); if (GO[id]) B(GO[id][0], () => { shut(); leaveTo(GO[id][1]); }, true);
+    P(text); const go = GO[id], ok = go && (!go[2] || catSave.record().u >= go[2] || catSave.name.normalize('NFKC').trim().toLowerCase() === TEACHER.toLowerCase()); // go[2]＝要開到第幾章才能過去
+    if (go && !ok) P('現在還過不去。'); if (ok) B(GO[id][0], () => { shut(); leaveTo(GO[id][1]); }, true);
   }
   stage.addEventListener('pointerdown', e => { if (act.down) act.down(e); }); addEventListener('pointerup', e => { if (act.up) act.up(e); });
   // —— 操作 ——
