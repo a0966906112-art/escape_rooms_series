@@ -121,6 +121,7 @@ window.catSave = (() => {
 (() => {
   /* ========== 要改內容，主要改這一區 ========== */
   const MENU = 'index.html', WALK = false; // WALK：true 用走的和跳的，false 用飄的
+  const TEACHER = 'Han'; // 老師的名字，要和 index.html 裡的一樣
 
   const W = 2060, START = [130, 40], HELLO = '你被吸進手機裡了！在虛擬時空，想飄去哪裡就點哪裡。';
   const INFO = { // 代號: [名稱, 靠近看的文字]
@@ -230,7 +231,8 @@ window.catSave = (() => {
     if (PLAY[id]) return PLAY[id](stage, side);
     const m = 16, [e, g] = canvas(w + m * 2, h + m * 2); e.className = 'pic'; e.style.aspectRatio = `${w + m * 2}/${h + m * 2}`; stage.append(e);
     live = t => { const own = c; c = g; g.clearRect(0, 0, e.width, e.height); g.drawImage(art[i], m, m); if (anim) anim(m, m, t); c = own; };
-    P(text); if (GO[id]) B(GO[id][0], () => { shut(); leaveTo(GO[id][1]); }, true);
+    P(text); const go = GO[id], ok = go && (!go[2] || catSave.record().u >= go[2] || catSave.name.normalize('NFKC').trim().toLowerCase() === TEACHER.toLowerCase()); // go[2]＝要開到第幾章才能過去
+    if (go && !ok) P('現在還過不去。'); if (ok) B(GO[id][0], () => { shut(); leaveTo(GO[id][1]); }, true);
   }
   stage.addEventListener('pointerdown', e => { if (act.down) act.down(e); }); addEventListener('pointerup', e => { if (act.up) act.up(e); });
   // —— 操作 ——
