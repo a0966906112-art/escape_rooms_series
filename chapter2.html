@@ -91,10 +91,10 @@ body input:not([readonly]):not([type=range]){-webkit-user-select:text;user-selec
 /* ===== 玩家存檔（三個檔案共用同一段）=====
    進度存在這台裝置的瀏覽器裡，換頁時也會跟著網址的 # 一起帶過去 */
 window.catSave = (() => {
-  const KEY = 'cat_escape_save', LAST = 2; let ok = false, came = false; // LAST＝最後一章
+  const KEY = 'cat_escape_save', LAST = 5; let ok = false, came = false; // LAST＝最後一章
   const clean = s => Array.from(String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim()).slice(0, 12).join('');
   const num = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v) || 0));
-  const tidy = r => ({ u: num(r && r.u, 1, LAST), t: num(r && r.t, 0, 359999), c: num(r && r.c, 0, 3), g: num(r && r.g, 0, 31) }); // u＝開到第幾章 t＝最快秒數 c＝最多金幣 g＝第二章亮的燈（16＝門已打開）
+  const tidy = r => ({ u: num(r && r.u, 1, LAST), t: num(r && r.t, 0, 359999), c: num(r && r.c, 0, 3), g: num(r && r.g, 0, 4095) }); // u＝開到第幾章 t＝最快秒數 c＝最多金幣 g＝第二章亮的燈（16＝門已打開、32＝走廊的門、64＝回到家、128～1024＝密室的晶石、2048＝密室的門）
   let db = { last: '', players: {} };
   function read() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d.players === 'object' && d.players) db = { last: clean(d.last), players: d.players }; } catch {} }
   function write() { try { localStorage.setItem(KEY, JSON.stringify(db)); ok = true; } catch {} }
@@ -136,6 +136,9 @@ window.catSave = (() => {
 (() => {
   /* ========== 要改內容，主要改這一區 ========== */
   const MENU = 'index.html'; // 主畫面的檔名
+  const trip = (() => { const q = new URLSearchParams(location.search), t = { from: q.get('from') || '', run: q.get('run') || '' }; try { if (t.run) sessionStorage.setItem('cat_trip', JSON.stringify(t)); else return Object.assign(t, JSON.parse(sessionStorage.getItem('cat_trip')) || {}); } catch {} return t; })(); // 第一章的時間與金幣
+  let openAt = 0; ['star', 'lab', 'panel'].forEach(i => document.getElementById(i).addEventListener('click', e => { if (performance.now() - openAt < 350) { e.stopPropagation(); e.preventDefault(); } }, true));
+  const NEXT = 'chapter2_2.html'; // 未知的門後面：船長的走廊
   const FIRST_GAME = 'chapter1.html'; // 直接打開這個檔案時，黑洞門要回去的第一個遊戲
   // 每樣東西點開後的文字。想放關卡時，把 play 寫成函式，box 就是視窗裡可以放內容的地方
   const INFO = {
@@ -220,10 +223,11 @@ window.catSave = (() => {
   if (catSave.name) roomEl.querySelector('.top').textContent = `${catSave.name}，歡迎來到宇宙房間！點任何地方，小黑貓就會飄過去。`;
   const panel = document.getElementById('panel');
   function enter(i) {
+    openAt = performance.now();
     const id = THINGS[i][0]; dest = { x: me.x, y: me.y };
     if (id === 'hole') { busy = true; leaveAt = performance.now(); [0, 1, 2, 3, 4, 5].forEach(n => setTimeout(() => beep(700 - n * 90, .16), n * 170)); return; }
     if (id === 'star') return openStar();
-    if (id === 'gate' && lamps & 16) return showEnd();
+    if (id === 'gate' && lamps & 16) return toHall();
     if (LABS[id] && (id !== 'gate' || (lamps & 15) === 15)) return openLab(id);
     const q = info(id); panel.querySelector('h2').textContent = q.name; panel.querySelector('p').textContent = q.text;
     const boxEl = document.getElementById('content'); boxEl.replaceChildren(); if (q.play) q.play(boxEl);
@@ -232,7 +236,7 @@ window.catSave = (() => {
   const shut = () => { panel.hidden = true; };
   panel.querySelector(':scope>div>button').onclick = shut;
   function goBack() { // 回第一個遊戲：優先回到把貓咪吸過來的那個檔案
-    const q = new URLSearchParams(location.search), from = q.get('from') || '', run = q.get('run') || '';
+    const { from, run } = trip;
     location.href = encodeURIComponent(/^[^\/\\:?#]+\.html?$/i.test(from) ? from : FIRST_GAME) + '#back' + (/^\d+-\d+-\d+$/.test(run) ? '-' + run : '') + '&' + catSave.tail(); // 把第一章的時間與金幣帶回去
   }
   btn.forEach((b, i) => { b.onpointerdown = e => { e.stopPropagation(); e.preventDefault(); if (busy) return; if (b.classList.contains('near')) return enter(i);
@@ -456,7 +460,7 @@ window.catSave = (() => {
     const me = LABS[labId], n = labAt[labId], fin = n === me.levels.length - 1; act = {}; [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, .3), i * 130));
     if (fin) { lamps |= me.bit; catSave.lamp(me.bit); marks(); }
     lab.querySelectorAll('.dots i')[n].classList.add('on'); K$('.play').hidden = true; const box = K$('.learn'), b = document.createElement('button'); box.innerHTML = me.levels[n].learn; b.type = 'button'; b.className = 'main'; b.textContent = !fin ? '下一題' : labId === 'gate' ? '打開門' : '回宇宙房間';
-    b.onclick = () => { if (!fin) return labLevel(n + 1); lab.hidden = true; labAt[labId] = 0; if (labId === 'gate') showEnd(); }; box.append(b); box.hidden = false; b.focus({ preventScroll: true });
+    b.onclick = () => { if (!fin) return labLevel(n + 1); lab.hidden = true; labAt[labId] = 0; if (labId === 'gate') toHall(); }; box.append(b); box.hidden = false; b.focus({ preventScroll: true });
     if (box.getBoundingClientRect().bottom > innerHeight) box.scrollIntoView({ block: 'end', behavior: still ? 'auto' : 'smooth' });
   }
   const spotAt = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return [p.x, p.y]; };
@@ -583,6 +587,9 @@ window.catSave = (() => {
 
   // —— 結局 ——
   const endC = end.querySelector('canvas');
+  function toHall() { // 門裡的光變成一片亮，再打開下一個檔案
+    const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99;background:#fff3cf;opacity:0;transition:opacity .7s'; document.body.append(d); addEventListener('pageshow', () => d.remove()); requestAnimationFrame(() => requestAnimationFrame(() => { d.style.opacity = 1; })); [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, .3), i * 140)); setTimeout(() => { location.href = NEXT + '#' + catSave.tail(); }, 850);
+  }
   function showEnd() { end.hidden = false; keys = {}; end.querySelector('h2').textContent = `${catSave.name ? catSave.name + '，' : ''}第二章完成！`; [523, 659, 784, 1046, 1319].forEach((f, i) => setTimeout(() => beep(f, .4), i * 160)); end.querySelector('.ok').focus({ preventScroll: true }); }
   end.querySelector('.alt').onclick = () => { end.hidden = true; }; end.querySelector('.ok').onclick = () => { location.href = MENU + '#' + catSave.tail(); };
   function endFrame(now) {
