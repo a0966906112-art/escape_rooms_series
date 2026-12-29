@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<style id="boot">html{background:#ffd9a8!important}</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>第四章：地核與恐龍</title>
+<style>
+:root{--read:"PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0a1c;font-family:var(--read);color:#fff3d6}
+[hidden]{display:none!important}
+#cover{position:fixed;inset:0;z-index:100;background:#ffd9a8;transition:opacity .5s}#cover.off{opacity:0;pointer-events:none}
+#room{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:pointer}
+#room canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.top{position:absolute;left:50%;translate:-50% 0;top:max(14px,2vh);width:max-content;max-width:94vw;text-align:center;pointer-events:none;font-weight:800;font-size:17px;line-height:1.5;background:#1a1030d9;border-radius:20px;padding:6px 18px}
+.home,.bag{position:absolute;bottom:12px;z-index:5;font:800 16px var(--read);color:#fff3d6;background:#2a1a3aee;border:3px solid #d9a94a;border-radius:14px;padding:9px 16px}
+.home{right:12px;cursor:pointer}.bag{left:12px;pointer-events:none}
+.spot{position:absolute;left:0;top:0;border:0;background:none;padding:0;cursor:pointer}
+.tag{position:absolute;left:50%;bottom:100%;translate:-50% -6px;display:none;white-space:nowrap;color:#fff;font:800 17px var(--read);background:#2a1a3aee;border:2px solid #f0c46a;border-radius:12px;padding:5px 14px}
+.tag small{display:block;font-size:14px;color:#ffe08a}.spot.near .tag{display:block}
+#view{position:fixed;inset:0;z-index:20;overflow:auto;background:radial-gradient(circle at 50% 35%,#38234a,#120a1c 80%)}
+#view header{display:flex;align-items:center;gap:14px;padding:12px 16px 4px}
+#view h2{margin:0;font-size:25px;color:#ffe2a0}
+#view .body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:center;max-width:1100px;margin:auto;padding:6px 18px 22px;min-height:calc(100% - 66px)}
+#view.solo .body{grid-template-columns:minmax(0,1fr);max-width:760px;text-align:center}
+#stage{min-width:0;text-align:center}
+#stage svg{display:block;margin:auto;width:min(100%,calc(100vh - 104px));touch-action:none}
+#stage svg text{font-family:var(--read);font-weight:900}
+#stage canvas{image-rendering:pixelated;width:min(100%,calc((100vh - 230px)*1.24));border:14px solid #a8713f;border-radius:6px;outline:4px solid #1b0f08;box-shadow:inset 0 0 0 3px #1b0f08,0 14px 30px #000}
+#side p{margin:0 0 12px;font-size:20px;font-weight:700;line-height:1.65}
+#side .say{min-height:3.3em;color:#ffe08a}
+button.b{font:800 19px var(--read);color:#fff6dc;background:linear-gradient(#6a4a86,#3a2352);border:3px solid #120a1c;border-radius:14px;padding:10px 20px;margin:4px;cursor:pointer;box-shadow:inset 0 0 0 2px #cfa4e8,0 4px 0 #08040e}
+button.b.m{background:linear-gradient(#ee6a43,#a92f19);box-shadow:inset 0 0 0 2px #f0c46a,0 4px 0 #08040e}
+button.b:active{translate:0 3px}button:focus-visible{outline:3px solid #ffe27a;outline-offset:2px}
+.pad{display:grid;grid-template-columns:repeat(3,66px);justify-content:center;gap:4px;margin:4px 0 10px}.pad .b{margin:0;padding:0;height:58px;font-size:26px}
+.wheels{display:flex;justify-content:center;gap:min(18px,2.4vw);margin:8px 0 14px}.wheels>div{display:flex;flex-direction:column;align-items:center;gap:8px}
+.wheels .b{width:min(96px,19vw);padding:4px 0;margin:0;font-size:24px}.wheels svg{width:min(96px,19vw)!important}
+.turn{transition:transform .22s}.g{cursor:pointer}
+#end{position:fixed;inset:0;z-index:30;background:#05030d}#end canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#end>div{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(480px,92vw);text-align:center;color:#3a200c;background:#fff6dcf2;border:4px solid #b98a3c;border-radius:20px;padding:22px;opacity:0;pointer-events:none;transition:opacity 1s}
+#end.done>div{opacity:1;pointer-events:auto}#end h2{margin:0 0 8px;font-size:30px;color:#a92f19;overflow-wrap:anywhere}#end p{margin:0 0 14px;font-size:19px;font-weight:700;line-height:1.7}
+@media(max-width:760px){#view .body{grid-template-columns:minmax(0,1fr);gap:10px;align-items:start;padding:4px 12px 18px}#stage svg{width:min(100%,54vh)}#side{text-align:center}#side p{font-size:18px;margin-bottom:8px}#view h2{font-size:21px}.top{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.turn{transition:none}}
+</style>
+<style>
+/* 平板：點兩下不放大、長按不反白 */
+*{touch-action:pan-x pan-y}
+html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body input:not([readonly]):not([type=range]){-webkit-user-select:text;user-select:text}
+</style>
+<script>
+(() => {
+  const typing = e => e.target.closest && e.target.closest('input:not([readonly])'), stop = e => { if (!typing(e)) e.preventDefault(); };
+  ['selectstart', 'contextmenu', 'dblclick'].forEach(n => document.addEventListener(n, stop));
+  ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
+  // 有些平板會忽略上面的設定：連點時擋掉放大，再補回這一次點擊，連按「＋」才不會漏掉
+  let at = 0, sx = 0, sy = 0, lx = 0, ly = 0;
+  document.addEventListener('touchstart', e => { const p = e.changedTouches[0]; sx = p.clientX; sy = p.clientY; }, { passive: true, capture: true });
+  document.addEventListener('touchend', e => {
+    const p = e.changedTouches[0], now = Date.now(), tap = Math.hypot(p.clientX - sx, p.clientY - sy) < 12, twice = now - at < 400 && Math.hypot(p.clientX - lx, p.clientY - ly) < 40;
+    if (!tap || e.touches.length) { at = 0; return; } at = now; lx = p.clientX; ly = p.clientY;
+    if (!twice || !e.cancelable || typing(e)) return;
+    e.preventDefault(); const t = e.target; if (t.isConnected && !t.closest(':disabled')) t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: p.clientX, clientY: p.clientY }));
+  }, { passive: false, capture: true });
+})();
+</script>
+<style>
+.bag{pointer-events:auto;cursor:pointer}
+.nums{display:inline-grid;grid-template-columns:repeat(5,58px);gap:7px;margin:4px 0 10px}.nums .b{margin:0;padding:0;height:52px;font-size:24px}.nums .w{grid-column:span 2;font-size:18px}.nums .w.m{grid-column:span 3}
+.lcd{display:block;width:210px;margin:0 auto 8px;font:900 34px/1.35 var(--read);letter-spacing:.22em;text-align:center;color:#ffe27a;background:#0b0716;border:3px solid #d9a94a;border-radius:12px;min-height:54px;padding-left:.22em}
+#side{text-align:center}
+#side ul{list-style:none;text-align:left;margin:0;padding:0}#side li{background:#fff0c4;color:#3a200c;border:3px solid #a8713f;border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:18px;font-weight:700;line-height:1.6}
+.page{background:#fff0c4;color:#3a200c;border:5px solid #7a4a30;border-radius:10px 16px 16px 10px;min-height:270px;padding:26px 28px;font-size:23px;font-weight:700;line-height:1.85;text-align:left;box-shadow:inset 14px 0 18px -12px #7a4a3088,0 12px 26px #000;display:flex;flex-direction:column;justify-content:center}
+.page i{font-style:normal;color:#a08468}.page b{color:#a92f19}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.05;margin:0 3px}.fr u{text-decoration:none;border-top:2.5px solid}
+.pick{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px}.pick .b{margin:0;padding:8px 13px;font-size:18px}.b.on{background:linear-gradient(#ffd257,#d9902a)!important;color:#3a200c!important}
+#toast{position:fixed;left:50%;top:8px;translate:-50% 0;z-index:40;background:#fff0c4;color:#3a200c;border:4px solid #a8713f;border-radius:16px;padding:7px 20px;font-weight:900;font-size:18px;box-shadow:0 8px 24px #000a;opacity:0;pointer-events:none;transition:opacity .3s;width:max-content;max-width:92vw}#toast.on{opacity:1}
+#stage input[type=range],#side input[type=range]{width:min(230px,52vw);height:40px;accent-color:#ffb35c;vertical-align:middle;touch-action:none}
+@media(max-width:760px){.page{min-height:200px;font-size:19px;padding:18px 20px}.nums{grid-template-columns:repeat(5,54px)}}
+</style>
+<style>
+#view{background:radial-gradient(circle at 50% 35%,#5a2420,#1a0a0c 80%)}#stage .pic{width:auto;max-width:100%;max-height:min(62vh,560px);height:62vh;object-fit:contain;background:linear-gradient(#6e2f28,#2a1014);border:6px solid #ff9a4c;outline:4px solid #2a1014;border-radius:14px;box-shadow:0 14px 30px #000a}
+#side p{font-size:22px}.home,.tag{border-color:#ff9a4c!important;background:#2a1014ee!important}.top{background:#2a1014d9!important}
+@media(max-width:760px){#stage .pic{height:44vh}#side p{font-size:19px}}
+</style>
+</head>
+<body>
+<div id="cover"></div>
+<script>
+/* ===== 玩家存檔（三個檔案共用同一段）=====
+   進度存在這台裝置的瀏覽器裡，換頁時也會跟著網址的 # 一起帶過去 */
+window.catSave = (() => {
+  const KEY = 'cat_escape_save', LAST = 5; let ok = false, came = false; // LAST＝最後一章
+  const clean = s => Array.from(String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim()).slice(0, 12).join('');
+  const num = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v) || 0));
+  const tidy = r => ({ u: num(r && r.u, 1, LAST), t: num(r && r.t, 0, 359999), c: num(r && r.c, 0, 3), g: num(r && r.g, 0, 4095) }); // u＝開到第幾章 t＝最快秒數 c＝最多金幣 g＝第二章亮的燈（16＝門已打開、32＝走廊的門、64＝回到家、128～1024＝密室的晶石、2048＝密室的門）
+  let db = { last: '', players: {} };
+  function read() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d.players === 'object' && d.players) db = { last: clean(d.last), players: d.players }; } catch {} }
+  function write() { try { localStorage.setItem(KEY, JSON.stringify(db)); ok = true; } catch {} }
+  const get = n => tidy(db.players['@' + n]);
+  function merge(n, r) { const a = get(n), b = tidy(r); db.players['@' + n] = { u: Math.max(a.u, b.u), c: Math.max(a.c, b.c), g: a.g | b.g, t: a.t && b.t ? Math.min(a.t, b.t) : a.t || b.t }; }
+  read();
+  const m = /[#&]p=([^&]*)/.exec(location.hash);
+  if (m) try { const p = JSON.parse(decodeURIComponent(m[1])), n = clean(p.n); if (n) { merge(n, p); db.last = n; came = true; } } catch {}
+  write();
+  if (m && ok) try { history.replaceState(null, '', location.pathname + location.search + location.hash.replace(/[#&]p=[^&]*/, '')); } catch {}
+  return {
+    came, get name() { return db.last; }, record: () => get(db.last),
+    enter(n) { const now = db; read(); if (!ok) db = now; db.last = clean(n); if (db.last) merge(db.last, {}); write(); return db.last; },
+    win(chapter, t, c) { const n = db.last, now = db; if (!n) return; read(); if (!ok) db = now; db.last = n; merge(n, { u: chapter + 1, t, c }); write(); },
+    lamp(bit) { const n = db.last, now = db; if (!n) return; read(); if (!ok) db = now; db.last = n; merge(n, { g: bit }); write(); },
+    tail: () => db.last ? 'p=' + encodeURIComponent(JSON.stringify({ n: db.last, ...get(db.last) })) : ''
+  };
+})();
+</script>
+
+<div id="room"><canvas></canvas><div class="top"></div><button type="button" class="home">主畫面</button></div>
+<div id="view" role="dialog" aria-modal="true" hidden><header><button type="button" class="b exit">離開</button><h2></h2></header><div class="body"><div id="stage"></div><div id="side"></div></div></div>
+<script>
+(() => {
+  /* ========== 要改內容，主要改這一區 ========== */
+  const MENU = 'index.html', WALK = true; // WALK：true 用走的和跳的，false 用飄的
+
+  const W = 2060, START = [120, -14], HELLO = '這裡是地球的最深處，竟然住著恐龍！走路小聲一點。';
+  const INFO = { // 代號: [名稱, 靠近看的文字]
+    rope: ['洞口的繩梯', '你就是從這裡滑下來的。往上看，只剩一個小小的亮點。'], cart: ['礦車', '裡面裝滿發亮的石頭，輪子卡在鐵軌上。'], eggs: ['恐龍蛋', '三顆蛋窩在巢裡，中間那顆偶爾會動一下。'],
+    bones: ['牆上的化石', '一整隻恐龍的骨頭，可是好像少了幾塊。'], ptera: ['翼龍', '牠一直在同一個地方盤旋，好像在守著什麼。'], tri: ['三角龍', '牠歪著頭看你，看起來很溫馴。'], lava: ['岩漿瀑布', '好燙！岩漿流得忽快忽慢。'],
+    gems: ['水晶叢', '每一根水晶的顏色和高度都不同，敲一敲會發出聲音。'], drill: ['鑽地機', '是誰把這台機器開到這裡的？儀表板上積滿了灰塵。'], rex: ['睡著的暴龍', '呼嚕……呼嚕……千萬不要吵醒牠。'], prints: ['大腳印', '一整排腳印，有大有小，往不同的方向走。'],
+    neck: ['長頸龍', '脖子好長，牠看得到你看不到的地方。'], pillar: ['能量柱', '柱子裡的光一格一格往上升，到一半就停住了。'], phone: ['發光的手機', '地核裡怎麼會有手機？螢幕亮著，好像有一股力量想把你吸進去。']
+  };
+  const GO = { rope: ['回第三章', 'chapter3.html'], phone: ['先去第五章看看', 'chapter5.html'] };
+  // 之後要放謎題時：在這裡加上「代號: (stage, side) => { … }」，點開那樣東西就會執行
+  const PLAY = {
+  };
+  /* ============================================ */
+  const $ = id => document.getElementById(id), roomEl = $('room'), cv = roomEl.querySelector('canvas'), view = $('view'), stage = $('stage'), side = $('side'); let c = cv.getContext('2d');
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, any = a => a[Math.floor(Math.random() * a.length)], mix = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+  const R = (g, x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  let seed = 5; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const canvas = (w, h) => { const e = document.createElement('canvas'); e.width = w; e.height = h; return [e, e.getContext('2d')]; };
+  const el = (g, cx, cy, rx, ry, col) => { for (let y = -ry; y <= ry; y++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / (ry + .4)) ** 2))); R(g, cx - w, cy + y, w * 2 + 1, 1, col); } };
+  const box = (g, x, y, w, h, [a, b, d]) => { R(g, x, y, w, h, a); R(g, x, y, w, 2, b); R(g, x, y, 2, h, b); R(g, x, y + h - 3, w, 3, d); R(g, x + w - 3, y, 3, h, d); };
+  const line = (g, x0, y0, x1, y1, w, col) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)); for (let i = 0; i <= n; i++) R(g, x0 + (x1 - x0) * i / n - w / 2, y0 + (y1 - y0) * i / n - w / 2, w, w, col); };
+  const ink = '#1c1220', STEEL = ['#6c6a9c', '#a9a6d8', '#413d6e'], DARK = ['#3c3568', '#6257a0', '#241d47'], GOLD = ['#c9964a', '#f6dc95', '#7d5524'], WOOD = ['#7a4a30', '#a86e45', '#4a2a1c'], COL = ['#ffe7a8', '#ffb35c', '#6fd8ff', '#c58bff', '#fff'];
+  let audio = null;
+  function tone(f, d = .1, type = 'triangle', to) { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume(); const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); if (to) to.forEach(([w, x]) => o.frequency.linearRampToValueAtTime(x, t + d * w)); v.gain.setValueAtTime(.07, t); v.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(v); v.connect(audio.destination); o.start(); o.stop(t + d); } catch {} }
+  const tune = a => a.forEach((f, i) => setTimeout(() => tone(f, .28), i * 130)), meow = () => [0, 420].forEach(w => setTimeout(() => tone(620, .36, 'sawtooth', [[.35, 980], [1, 480]]), w));
+
+
+  const flat = (g, pts, col) => { const Y = pts.map(p => p[1]); for (let y = Math.min(...Y); y <= Math.max(...Y); y++) { const X = []; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; if ((p[1] <= y) !== (q[1] <= y)) X.push(p[0] + (y - p[1]) / (q[1] - p[1]) * (q[0] - p[0])); }); X.sort((a, b) => a - b); if (X.length > 1) R(g, X[0], y, X[1] - X[0], 1, col); } };
+
+  let scene = 'room', dark = false, FB = 200, vw = 0, vh = 0, k = 1, room = null, btn = [], art = [], lay = {};
+  const layer = (w, f) => { const [e, g] = canvas(Math.ceil(w), vh); f(g, Math.ceil(w)); return e; }, sky = (a, b, d) => { const s = c.createLinearGradient(0, 0, 0, FB); s.addColorStop(0, a); s.addColorStop(.6, b); s.addColorStop(1, d); c.fillStyle = s; c.fillRect(0, 0, vw, vh); };
+  const wide = p => vw + (S().W - vw) * p + 4, glowAt = (x, y, r, col, a) => { const g = c.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, col); g.addColorStop(1, col.slice(0, 7) + '00'); c.globalAlpha = a; c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; };
+
+  const hat = (hx, hy, turn, t) => { const x = hx + turn; R(q, x - 11, hy - 8, 25, 3, '#c98a14'); R(q, x - 9, hy - 14, 20, 7, '#ffc93c'); R(q, x - 9, hy - 14, 20, 2, '#ffe99a'); R(q, x - 1, hy - 16, 4, 3, '#ffc93c'); el(q, x + 3 + turn * 3, hy - 9, 3, 3, '#fffbe0'); q.globalAlpha = .18; q.fillStyle = '#fff3b0'; q.beginPath(); q.moveTo(x + 5, hy - 9); q.lineTo(x + 32, hy - 20); q.lineTo(x + 32, hy + 10); q.fill(); q.globalAlpha = 1; }; // 礦工帽
+  const ROCK = ['#5a3a3c', '#7e5552', '#38222a'], HOT = ['#ff5a2c', '#ff9a3c', '#ffe27a'];
+  const crystal = (g, x, y, w, h, a, b, d) => { flat(g, [[x, y], [x + w / 2, y - h], [x + w, y]], a); flat(g, [[x, y], [x + w / 2, y - h], [x + w * .4, y]], b); flat(g, [[x + w * .7, y], [x + w / 2, y - h], [x + w, y]], d); };
+  const THINGS = [ // [代號, x, 寬, 高, 前後位置, 畫法, 會動的部分]
+    ['rope', 34, 60, 190, 4, g => { [12, 46].forEach(x => { for (let y = 0; y < 186; y++) R(g, x + Math.sin(y / 14), y, 3, 1, y % 5 < 3 ? '#d9b878' : '#a8854a'); }); for (let y = 10; y < 186; y += 19) box(g, 8, y, 45, 6, WOOD); }, (x, y, t) => glowAt(x + 30, y - 4, 40, '#cfeaff', .35 + .05 * Math.sin(t))],
+    ['cart', 158, 96, 62, 18, g => { R(g, 0, 58, 96, 3, '#8a8490'); for (let i = 0; i < 7; i++) R(g, 4 + i * 14, 60, 7, 2, '#5a3828'); [[20, 18, '#6fd8ff'], [38, 14, '#c58bff'], [56, 18, '#4fd68a'], [70, 20, '#ffd257'], [46, 20, '#ff7f9f']].forEach(([x, y, col]) => { el(g, x, y, 9, 7, col); R(g, x - 4, y - 4, 4, 2, '#fff'); }); for (let i = 0; i < 28; i++) R(g, 8 + i * .35, 22 + i, 80 - i * .7, 1, '#6a7080'); R(g, 6, 20, 84, 5, '#9aa2b4'); R(g, 22, 28, 3, 20, '#474c5a'); R(g, 68, 28, 3, 20, '#474c5a'); [26, 70].forEach(x => { el(g, x, 52, 8, 8, '#2a2430'); el(g, x, 52, 3, 3, '#9aa2b4'); }); }],
+    ['eggs', 290, 110, 62, 26, g => { seed = 5; for (let i = 0; i < 90; i++) { const a = rand() * 3.14; line(g, 55 + Math.cos(a) * 46, 50 + Math.sin(a) * 8, 55 + Math.cos(a) * 46 + rand() * 18 - 9, 46 + Math.sin(a) * 10, 2, ['#8a6236', '#b08548', '#5f4024'][i % 3]); } }, (x, y, t) => { const eg = (X, Y, rx, ry, a, b, w) => { c.save(); c.translate(x + X, y + Y); c.rotate(w); el(c, 0, 0, rx, ry, a); el(c, -4, -6, rx * .4 | 0, ry * .35 | 0, '#fff8e8'); [[-7, 4], [5, -8], [7, 6], [-2, 12]].forEach(([p, r]) => el(c, p, r, 3, 2, b)); c.restore(); }; const w = t % 3.2 < .6 ? Math.sin(t * 34) * .09 : 0; eg(27, 34, 14, 18, '#cfe0b8', '#7fa05c', 0); eg(84, 34, 14, 18, '#e8c8a8', '#b87848', 0); eg(55, 28, 17, 23, '#d8d0f0', '#8a78c8', w); for (let i = 0; i < 26; i++) line(c, x + 8 + i * 3.8, y + 52 + Math.sin(i * 2) * 3, x + 14 + i * 3.6, y + 47 + Math.cos(i * 3) * 3, 2, ['#8a6236', '#b08548', '#6e4a28'][i % 3]); }],
+    ['bones', 432, 168, 94, -34, g => { R(g, 0, 0, 168, 94, '#4a2c30'); R(g, 0, 0, 168, 3, '#38222a'); for (let i = 0; i < 60; i++) R(g, (i * 53) % 160, (i * 31) % 90, 6, 2, '#553438'); const B = '#efe2c4'; for (let i = 0; i < 27; i++) { const x = 12 + i * 4.6, y = 46 - Math.sin(i / 26 * 3) * 14 + (i < 8 ? (8 - i) * 2 : 0); el(g, x, y, 2, 2, B); if (i > 9 && i < 20) line(g, x, y + 2, x - 3, y + 20 + Math.sin((i - 9) / 11 * 3) * 9, 2, B); } el(g, 144, 34, 13, 9, B); flat(g, [[146, 36], [166, 40], [164, 48], [144, 46]], B); el(g, 144, 31, 3, 3, '#4a2c30'); for (let i = 0; i < 4; i++) R(g, 150 + i * 4, 46, 2, 4, '#4a2c30'); [[62, 48, 56, 68, 64, 86], [104, 50, 112, 68, 104, 84]].forEach(([a, b, d, e, f, h]) => { line(g, a, b, d, e, 4, B); line(g, d, e, f, h, 3, B); R(g, f - 2, h, 12, 3, B); }); [[82, 62], [126, 60]].forEach(([x, y]) => { for (let a = 0; a < 20; a++) if (a % 2) R(g, x + Math.cos(a * .314) * 8, y + Math.sin(a * .314) * 8, 2, 2, '#a87f6c'); }); }],
+    ['ptera', 640, 96, 56, -96, () => {}, (x, y, t) => { const f = Math.sin(t * 4) * 15, b = Math.round(Math.sin(t * 4 + 1.5) * 3), X = x + 48, Y = y + 28 + b; flat(c, [[X - 4, Y], [X - 46, Y - f], [X - 24, Y + 11]], '#b8604a'); flat(c, [[X + 2, Y], [X + 40, Y - f * .9 - 2], [X + 20, Y + 11]], '#d97a5c'); el(c, X, Y + 3, 13, 5, '#c96a50'); el(c, X + 16, Y - 4, 6, 5, '#c96a50'); flat(c, [[X + 20, Y - 6], [X + 38, Y - 1], [X + 20, Y]], '#ffcf8a'); flat(c, [[X + 14, Y - 7], [X, Y - 15], [X + 10, Y - 3]], '#8a3f34'); R(c, X + 17, Y - 5, 2, 2, ink); line(c, X - 12, Y + 5, X - 24, Y + 8, 2, '#8a3f34'); }],
+    ['tri', 716, 164, 96, 16, g => { const A = '#6f9a62', b = '#94bf80', d = '#47693f'; flat(g, [[20, 52], [0, 74], [32, 66]], A); el(g, 62, 50, 45, 27, d); el(g, 62, 48, 44, 26, A); el(g, 56, 38, 32, 13, b); [[30, 66], [50, 70], [80, 70], [96, 66]].forEach(([x, y], i) => { box(g, x, y, 15, 29, [i % 3 ? A : d, b, d]); R(g, x, 92, 15, 4, '#efe2c4'); }); el(g, 110, 34, 27, 28, '#a8503c'); el(g, 110, 34, 23, 24, '#d97a4c'); for (let i = 0; i < 8; i++) el(g, Math.round(110 + Math.cos(2 + i * .5) * 25), Math.round(34 + Math.sin(2 + i * .5) * 26), 3, 3, '#ffe2a8'); el(g, 126, 52, 20, 16, d); el(g, 126, 50, 19, 15, A); el(g, 143, 57, 9, 8, b); flat(g, [[118, 38], [124, 36], [142, 10]], '#fff3d8'); flat(g, [[128, 38], [134, 38], [156, 16]], '#fff3d8'); flat(g, [[143, 48], [150, 50], [154, 38]], '#fff3d8'); R(g, 140, 62, 12, 1, d); }, (x, y, t) => { const s = t % 3.7 < .15; if (s) R(c, x + 126, y + 47, 6, 1, ink); else { el(c, x + 129, y + 47, 3, 3, '#fff'); R(c, x + 129, y + 46, 3, 4, ink); } }],
+    ['lava', 926, 92, 186, -4, g => { seed = 4; [0, 74].forEach(x => box(g, x, 0, 18, 186, ROCK)); for (let i = 0; i < 30; i++) R(g, i % 2 ? rand() * 12 : 76 + rand() * 10, rand() * 180, 7, 4, ROCK[1 + i % 2]); R(g, 16, 0, 60, 186, '#e0401c'); }, (x, y, t) => { for (let i = 0; i < 70; i++) { const u = (i * .618 + t * (.13 + i % 3 * .05)) % 1; R(c, x + 17 + (i * 23) % 55, y + u * 176, 4, 14, HOT[i % 3]); } glowAt(x + 46, y + 100, 110, '#ff7a2c', .32 + .06 * Math.sin(t * 3)); }],
+    ['gems', 1066, 118, 104, 14, g => { crystal(g, 0, 100, 26, 52, '#6fd8ff', '#c9f4ff', '#2f86b8'); crystal(g, 16, 102, 34, 98, '#c58bff', '#ecd4ff', '#7a45b8'); crystal(g, 46, 102, 28, 66, '#4fd68a', '#bff5d4', '#238a54'); crystal(g, 66, 102, 34, 84, '#ffd257', '#fff0b8', '#c08a1c'); crystal(g, 92, 100, 24, 42, '#ff7f9f', '#ffd0dc', '#b83f64'); R(g, 0, 98, 118, 6, ROCK[0]); for (let i = 0; i < 9; i++) el(g, 6 + i * 13, 100, 8, 4, ROCK[i % 2]); }, (x, y, t) => [[13, 64], [33, 26], [60, 54], [83, 36], [104, 72]].forEach(([a, b], i) => { const u = Math.max(0, Math.sin(t * 2 + i * 1.7)); R(c, x + a - 1, y + b - 5 * u, 2, 10 * u, '#fff'); R(c, x + a - 5 * u, y + b - 1, 10 * u, 2, '#fff'); })],
+    ['drill', 1216, 164, 100, 12, g => { box(g, 0, 76, 108, 22, DARK); for (let i = 0; i < 6; i++) { el(g, 12 + i * 17, 87, 8, 8, '#2a2430'); el(g, 12 + i * 17, 87, 4, 4, '#8a8490'); } box(g, 6, 26, 96, 52, ['#d99a24', '#ffcf5c', '#8f6010']); for (let i = 0; i < 6; i++) flat(g, [[10 + i * 16, 76], [18 + i * 16, 76], [26 + i * 16, 66], [18 + i * 16, 66]], '#2a2430'); box(g, 22, 0, 46, 30, ['#d99a24', '#ffcf5c', '#8f6010']); R(g, 28, 6, 34, 18, '#16334a'); R(g, 31, 8, 8, 6, '#7fc4e8'); box(g, 78, 12, 10, 16, STEEL); el(g, 34, 48, 8, 8, '#fff6dc'); line(g, 34, 48, 38, 43, 2, '#c9472f'); [54, 66, 78].forEach((x, i) => el(g, x, 48, 4, 4, ['#e5533d', '#4fae7c', '#ffe27a'][i])); }, (x, y) => { for (let i = 0; i < 54; i++) { const w = 27 * (1 - i / 54); R(c, x + 104 + i, y + 54 - w, 1, w * 2, (i + 4) % 12 < 6 ? '#b8b4c8' : '#7d7890'); R(c, x + 104 + i, y + 54 - w, 1, 3, '#fff'); } }],
+    ['rex', 1420, 214, 112, 16, g => { const A = '#8a5a7a', b = '#b07f9c', d = '#573650'; for (let i = 0; i < 60; i++) { const z = 3 + i * .3; el(g, 6 + i, Math.round(98 - Math.sin(i / 60 * 1.6) * 20), z | 0, z | 0, A); } el(g, 96, 72, 48, 35, d); el(g, 96, 70, 47, 34, A); el(g, 90, 56, 34, 17, b); for (let i = 0; i < 6; i++) flat(g, [[52 + i * 15, 44 - Math.sin(i / 5 * 3) * 7], [62 + i * 15, 44 - Math.sin(i / 5 * 3) * 7], [57 + i * 15, 32 - Math.sin(i / 5 * 3) * 7]], '#ff9a5c'); el(g, 76, 92, 22, 17, d); el(g, 76, 90, 20, 15, A); R(g, 66, 104, 38, 8, A); [92, 98, 104].forEach(x => R(g, x, 107, 4, 5, '#fff3d8')); box(g, 128, 82, 9, 18, [A, b, d]); el(g, 146, 84, 20, 19, A); el(g, 172, 90, 34, 20, d); el(g, 172, 88, 33, 19, A); el(g, 166, 78, 22, 8, b); R(g, 164, 96, 42, 2, '#3a1f34'); for (let i = 0; i < 7; i++) flat(g, [[168 + i * 5, 97], [172 + i * 5, 97], [170 + i * 5, 102]], '#fff'); el(g, 200, 82, 2, 2, d); R(g, 160, 82, 12, 2, ink); R(g, 158, 80, 3, 2, ink); }, (x, y, t) => { for (let i = 0; i < 3; i++) { const u = (t * .35 + i / 3) % 1, z = 5 + u * 7, X = x + 196 + u * 22 + Math.sin(u * 7) * 4, Y = y + 66 - u * 50; c.globalAlpha = 1 - u; R(c, X, Y, z, 2, '#fff'); line(c, X + z, Y + 1, X, Y + z, 2, '#fff'); R(c, X, Y + z, z, 2, '#fff'); } c.globalAlpha = 1; }],
+    ['prints', 1658, 112, 28, 40, g => { [[14, 18, 1], [44, 9, 1], [74, 19, 1], [100, 9, .6]].forEach(([x, y, z]) => { el(g, x, y, 9 * z | 0, 5 * z | 0, '#1f1014'); [-7, 0, 7].forEach(o => el(g, Math.round(x + 9 * z), Math.round(y + o * z * .7), 4 * z | 0, 2, '#1f1014')); }); }],
+    ['neck', 1722, 150, 188, 6, g => { const A = '#5f8fa8', b = '#8ab8cc', d = '#3a5f74'; for (let i = 0; i < 46; i++) { const z = 2 + i * .22; el(g, 4 + i, Math.round(150 - Math.sin(i / 46 * 1.5) * 18), z | 0, z | 0, A); } el(g, 74, 132, 43, 29, d); el(g, 74, 130, 42, 28, A); el(g, 68, 118, 30, 13, b); [[40, 144], [58, 150], [86, 150], [102, 144]].forEach(([x, y], i) => { box(g, x, y, 14, 188 - y, [i % 3 ? A : d, b, d]); R(g, x, 184, 14, 4, '#efe2c4'); }); for (let i = 0; i < 104; i++) { const z = 14 - i * .075; el(g, Math.round(102 + Math.sin(i / 104 * 1.4) * 18), Math.round(122 - i), z | 0, 5, A); R(g, 102 + Math.sin(i / 104 * 1.4) * 18 - z, 122 - i, 4, 1, b); } [[62, 126], [80, 136], [94, 122], [52, 136]].forEach(([x, y]) => el(g, x, y, 5, 4, d)); el(g, 126, 16, 16, 11, d); el(g, 126, 14, 15, 10, A); el(g, 138, 18, 9, 7, b); R(g, 134, 22, 12, 1, d); el(g, 143, 14, 1, 1, d); }, (x, y, t) => { if (t % 4.1 < .15) R(c, x + 126, y + 12, 6, 1, ink); else { el(c, x + 129, y + 12, 3, 3, '#fff'); R(c, x + 129, y + 11, 3, 4, ink); } }],
+    ['pillar', 1886, 48, 142, 8, g => { box(g, 0, 124, 48, 18, ROCK); box(g, 0, 0, 48, 16, ROCK); R(g, 10, 14, 28, 112, '#1a0d14'); R(g, 8, 14, 3, 112, '#c9964a'); R(g, 37, 14, 3, 112, '#c9964a'); }, (x, y, t) => { for (let i = 0; i < 10; i++) { const on = i < 5 && (t * 3 | 0) % 8 >= i; R(c, x + 13, y + 114 - i * 11, 22, 8, on ? HOT[i % 3] : '#3a1f26'); } glowAt(x + 24, y + 96, 40, '#ff9a3c', .3); }],
+    ['phone', 1964, 76, 134, 8, g => { seed = 6; box(g, 6, 0, 64, 122, ['#2a2f45', '#5f6a92', '#141826']); R(g, 11, 9, 54, 100, '#0a1430'); R(g, 30, 4, 16, 2, '#0a0d18'); el(g, 38, 115, 3, 3, '#5f6a92'); for (let i = 0; i < 12; i++) el(g, 2 + i * 6.6, 124 + rand() * 4, 8, 7, ROCK[i % 2]); }, (x, y, t) => { for (let i = 0; i < 8; i++) { const u = (i / 8 + t * .25) % 1, w = 27 * (1 - u), h = 50 * (1 - u); c.globalAlpha = .3 + u * .7; c.strokeStyle = ['#6fd8ff', '#c58bff', '#ff7fd0', '#7dffce'][i % 4]; c.lineWidth = 2; c.strokeRect(Math.round(x + 38 - w), Math.round(y + 59 - h), Math.round(w * 2), Math.round(h * 2)); } c.globalAlpha = 1; glowAt(x + 38, y + 58, 74, '#6fd8ff', .32 + .1 * Math.sin(t * 2)); }]
+  ];
+  function build(g, W) {
+    seed = 14; const spikes = (g, w, col, hi, a, b, up) => { for (let x = -10; x < w; x += 16 + rand() * 26) { const h = a + rand() * b, z = 9 + rand() * 13; flat(g, up ? [[x - z, 0], [x + z, 0], [x, h | 0]] : [[x - z, FB + 8], [x + z, FB + 8], [x, FB - h | 0]], col); flat(g, up ? [[x - z, 0], [x - z / 3, 0], [x, h | 0]] : [[x - z, FB + 8], [x - z / 3, FB + 8], [x, FB - h | 0]], hi); } };
+    lay.far = layer(wide(.2), (g, w) => { spikes(g, w, '#8a3426', '#a8452f', 30, 60, false); spikes(g, w, '#8a3426', '#a8452f', 24, 40, true); });
+    lay.mid = layer(wide(.5), (g, w) => { for (let x = -30; x < w; x += 170 + rand() * 120) { for (let y = 0; y < FB + 8; y++) { const z = 20 + 16 * ((y / FB - .5) * 2) ** 2; R(g, x - z, y, z * 2, 1, '#5a2420'); R(g, x - z, y, 6, 1, '#7a3429'); R(g, x + z - 8, y, 8, 1, '#421a1a'); } } spikes(g, w, '#5a2420', '#7a3429', 18, 40, false); R(g, 0, 0, w, 10, '#421a1a'); spikes(g, w, '#5a2420', '#7a3429', 24, 44, true); });
+    lay.front = layer(wide(1.22), (g, w) => { spikes(g, w, '#1c0c10', '#2a1418', 14, 26, true); for (let x = 60; x < w; x += 210 + rand() * 180) { el(g, x, vh + 4, 34, 15, '#1c0c10'); el(g, x + 26, vh + 4, 20, 9, '#2a1418'); } });
+    seed = 2; for (let x = 0; x < W; x += 2) { const o = Math.sin(x / 29) * 2; R(g, x, FB - 4 + o, 2, vh, '#4a2c30'); R(g, x, FB - 4 + o, 2, 4, '#8a5a52'); }
+    for (let i = 0; i < 520; i++) R(g, rand() * W, FB + 4 + rand() * (vh - FB), 6 + rand() * 14, 2 + rand() * 5, ['#553438', '#3d2329', '#64403f'][i % 3]);
+    lay.cracks = []; for (let i = 0; i < 15; i++) { let x = rand() * W, y = FB + 14 + rand() * 12; const p = [[x, y]]; for (let j = 0; j < 6; j++) { x += 8 + rand() * 16; y += rand() * 18 - 5; p.push([x, y]); } lay.cracks.push(p); for (let j = 1; j < 7; j++) { line(g, ...p[j - 1], ...p[j], 5, '#2a1418'); line(g, ...p[j - 1], ...p[j], 3, '#ff5a2c'); line(g, ...p[j - 1], ...p[j], 1, '#ffd257'); } }
+    R(g, 934, FB + 2, 76, vh, '#e0401c'); [930, 1004].forEach(x => { for (let y = FB - 2; y < vh; y += 13) el(g, x + 4 + Math.sin(y) * 3, y + 6, 9, 8, ROCK[0]); }); for (let i = 0; i < 4; i++) { el(g, 944 + i * 19, FB + 18 + (i % 2) * 5, 10, 6, ROCK[2]); el(g, 944 + i * 19, FB + 16 + (i % 2) * 5, 10, 5, ROCK[1]); } // 岩漿河上的踏石
+  }
+  function backdrop(cx, t) {
+    sky('#3a1218', '#a83a20', '#ffa04c'); const X = Math.round(vw * .62 - cx * .08), Y = Math.round(FB * .5), r = 44 + Math.sin(t * 1.4) * 2 | 0; glowAt(X, Y, 150, '#ffd257', .75); el(c, X, Y, r + 6, r + 6, '#ff8a2c'); el(c, X, Y, r, r, '#ffc04c'); el(c, X, Y, r * .68 | 0, r * .68 | 0, '#ffe99a'); el(c, X, Y, r * .36 | 0, r * .36 | 0, '#fffbe0'); // 遠方的地核
+    c.drawImage(lay.far, -cx * .2, 0); c.drawImage(lay.mid, -cx * .5, 0);
+  }
+  function foreground(cx, t) {
+    for (let i = 0; i < 20; i++) { const x = 938 + (i * 31) % 66 - cx, y = FB + 32 + ((i * 23 + t * 9) % Math.max(20, vh - FB - 32)); R(c, x, y, 7, 2, HOT[i % 3]); }
+    for (let i = 0; i < 46; i++) { const u = (i * .618 + t * (.05 + i % 4 * .015)) % 1, x = ((i * 83 - cx * .8 + Math.sin(t + i) * 9) % vw + vw) % vw; c.globalAlpha = Math.sin(u * 3.14); R(c, x, vh * (1 - u), 1 + (i % 5 === 0), 1 + (i % 5 === 0), HOT[i % 3]); } c.globalAlpha = 1; c.drawImage(lay.front, -cx * 1.22, 0);
+  }
+  const SCENES = { room: { W, start: START, say: () => (catSave.name ? catSave.name + '，' : '') + HELLO, things: THINGS.map(a => [a[0], a[1], a[2], a[3], a[4], INFO[a[0]][0], a[5], a[6]]), build } };
+  const S = () => SCENES[scene], TH = () => S().things;
+  function setScene(n) { scene = n; vw = 0; $('room').querySelector('.top').textContent = S().say(); btn.forEach(b => b.remove()); art = TH().map(a => { const [e, g] = canvas(a[2], a[3]); a[6](g, a[2], a[3]); return e; });
+    btn = TH().map((a, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'spot'; b.tabIndex = -1; b.setAttribute('aria-label', a[5]); b.innerHTML = `<span class="tag">${a[5]}<small>${'再點一次，靠近看'}</small></span>`; roomEl.append(b);
+      b.onpointerdown = e => { e.stopPropagation(); e.preventDefault(); if (busy) return; if (b.classList.contains('near')) return enter(a[0]); const m = a[1] + a[2] / 2; want = i; go(m - (me.x < m ? 1 : -1) * (a[2] / 2 + 16), a[4] < -30 && !WALK ? a[3] / 2 - a[4] - 18 : floorY(-a[4] - 6)); }; return b; });
+    [me.x, me.y] = S().start; dest = { x: me.x, y: me.y }; me.dir = 1; cam = 0; want = -1; fade = 1; }
+  const me = { x: 92, y: 40, dir: 1, gait: 0, air: 0, vy: 0 }; let dest = { x: 92, y: 40 }, cam = 0, keys = {}, pressing = false, near = -1, want = -1, busy = false, fade = 1;
+  const floorY = y => Math.max(-34, Math.min(-4, y)), go = (x, y) => { dest = { x: Math.max(24, Math.min(S().W - 24, x)), y: y < 4 ? floorY(y) : WALK ? -14 : Math.min(FB - 62, y) }; };
+  const jump = () => { if (WALK && !busy && !me.air) { me.vy = 215; me.air = .1; tone(420, .12, 'sine', [[1, 640]]); } };
+  function step(dt) { const dx = dest.x - me.x, dy = dest.y - me.y, d = Math.hypot(dx, dy); if (d <= 1.5) return false; const fly = me.y > 1 || dest.y > 1, pace = fly ? (72 + 74 * Math.max(0, Math.sin(me.gait))) * Math.min(1, .35 + d / 60) : 90, s = Math.min(d, pace * dt); me.pitch = Math.atan2(dy, Math.abs(dx) + 14); me.x += dx / d * s; me.y += dy / d * s; if (Math.abs(dx) > 2) me.dir = Math.sign(dx); me.gait += fly ? dt * 6 : s * .24; return true; }
+  function leaveTo(url) { busy = true; $('cover') || document.body.insertAdjacentHTML('afterbegin', '<div id="cover" class="off"></div>'); requestAnimationFrame(() => requestAnimationFrame(() => $('cover').classList.remove('off'))); setTimeout(() => { location.href = url + '#' + catSave.tail(); }, 520); }
+
+  function enter(id) { dest = { x: me.x, y: me.y }; keys = {}; tone(620, .12); look(id); }
+  // —— 靠近看：共用視窗 ——
+  let act = {}, live = null;
+  let openAt = 0; // 剛打開視窗時，忽略同一次觸碰留下的點擊，免得誤按到新按鈕
+  view.addEventListener('click', e => { if (performance.now() - openAt < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
+  function show(title, solo) { if (view.hidden) openAt = performance.now(); view.hidden = false; view.scrollTop = 0; view.classList.toggle('solo', !!solo); view.querySelector('h2').textContent = title; stage.replaceChildren(); side.replaceChildren(); act = {}; live = null; view.querySelector('.exit').focus({ preventScroll: true }); }
+  function shut() { view.hidden = true; act = {}; live = null; }
+  view.querySelector('.exit').onclick = shut;
+  const P = (t, cls) => { const p = document.createElement('p'); p.innerHTML = t; if (cls) p.className = cls; side.append(p); return p; };
+  const B = (t, fn, m, to = side) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'b' + (m ? ' m' : ''); b.innerHTML = t; b.onclick = fn; to.append(b); return b; };
+  const hints = (say, list) => { let i = 0; B('提示', () => { const h = list[Math.min(i++, list.length - 1)]; say.textContent = typeof h === 'function' ? h() : h; }); };
+  const svg = (vb, inner = '') => { stage.innerHTML = `<svg viewBox="${vb}">${inner}</svg>`; return stage.firstChild; };
+  const bad = () => tone(170, .3, 'sawtooth');
+
+
+  function look(id) { // 靠近看：放大的圖和一句話
+    const [name, text] = INFO[id], i = THINGS.findIndex(a => a[0] === id), [, , w, h, , , anim] = THINGS[i]; show(name);
+    if (PLAY[id]) return PLAY[id](stage, side);
+    const m = 16, [e, g] = canvas(w + m * 2, h + m * 2); e.className = 'pic'; e.style.aspectRatio = `${w + m * 2}/${h + m * 2}`; stage.append(e);
+    live = t => { const own = c; c = g; g.clearRect(0, 0, e.width, e.height); g.drawImage(art[i], m, m); if (anim) anim(m, m, t); c = own; };
+    P(text); if (GO[id]) B(GO[id][0], () => { shut(); leaveTo(GO[id][1]); }, true);
+  }
+  stage.addEventListener('pointerdown', e => { if (act.down) act.down(e); }); addEventListener('pointerup', e => { if (act.up) act.up(e); });
+  // —— 操作 ——
+  const home = roomEl.querySelector('.home'); home.onpointerdown = e => e.stopPropagation(); home.onclick = () => leaveTo(MENU);
+  const aim = e => { want = -1; if (!busy) go(e.clientX / k + cam, FB - e.clientY / k); }; roomEl.onpointerdown = e => { pressing = true; roomEl.setPointerCapture(e.pointerId); aim(e); if (FB - e.clientY / k > 56) jump(); }; roomEl.onpointermove = e => { if (pressing) aim(e); }; roomEl.onpointerup = roomEl.onpointercancel = () => { pressing = false; };
+  addEventListener('keydown', e => { const d = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'].indexOf(e.key); if (!view.hidden) { if (e.key === 'Escape') shut(); else if (d >= 0 && act.key) { e.preventDefault(); act.key(d); } return; } if (busy) return; if (d >= 0) { keys[e.key] = 1; e.preventDefault(); } else if (e.key === 'Enter' && near >= 0) { e.preventDefault(); enter(TH()[near][0]); } });
+  addEventListener('keyup', e => { delete keys[e.key]; }); addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+  function size() { const nk = Math.min(innerHeight / 290, innerWidth / 250), w = Math.ceil(innerWidth / nk), h = Math.ceil(innerHeight / nk); if (Math.min(w, S().W) !== vw || h !== vh) { vw = cv.width = Math.min(w, S().W); vh = cv.height = h; FB = vh - (vh > vw ? 118 : 88); let g; [room, g] = canvas(S().W, vh); S().build(g, S().W); TH().forEach(([, x, w2, , dz]) => { if (dz < -30) return; g.globalAlpha = .35; el(g, x + w2 / 2, FB + dz - 1, w2 / 2 + 5, 4, '#0a0510'); g.globalAlpha = 1; }); } k = nk; }
+
+  // 黑貓：先畫在小畫布上再整隻傾斜。原點＝身體中心，腳底在 +14，面向右
+  const [kit, kq] = canvas(110, 96), [skull, hq] = canvas(64, 56);
+  let q = kq; // 身體與頭分開畫，游泳時頭才能保持抬著
+  const FUR = '#15121d', FAR = '#322c48', RIM = '#4d4d78';
+  function limb(hx, hy, px, py, col) { // 一條腿：從髖部畫到腳掌
+    const n = Math.max(4, Math.ceil(Math.hypot(px - hx, py - hy)));
+    for (let i = 0; i <= n; i++) R(q, Math.round(hx + (px - hx) * i / n) - 2, Math.round(hy + (py - hy) * i / n) - 1, 4, 3, col);
+    el(q, Math.round(px) + 1, Math.round(py), 3, 2, col); R(q, Math.round(px), Math.round(py) + 2, 4, 1, RIM);
+  }
+  const ear = (ex, y, lean, col) => { for (let i = 0; i < 9; i++) { const w = i + 1, l = ex - (w >> 1) + Math.round(lean * (8 - i) * .35); R(q, l, y + i, w, 1, col); if (col === FUR && i > 3 && w > 4) R(q, l + 2, y + i, w - 4, 1, '#8a4f6a'); } R(q, ex + Math.round(lean * 3), y - 1, 1, 1, RIM); };
+  const eye = (x, y, shut, narrow) => { if (shut) return R(q, x - 2, y, 5, 1, '#c9b850'); el(q, x, y, narrow ? 1 : 2, 2, '#f2dc58'); R(q, x - (narrow ? 0 : 1), y - 1, narrow ? 2 : 3, 3, '#0b0a12'); R(q, x, y - 1, 1, 1, '#fff'); };
+  function head(hx, hy, turn, t) { // turn 0 正面、1 微側、2 側面
+    const shut = (t % 4.3) < .13;
+    R(q, hx - 6, hy + 9, 12, 2, '#d8566a'); el(q, hx + 1 + turn * 2, hy + 12, 2, 2, '#f6d478'); // 項圈鈴鐺
+    if (turn === 2) ear(hx + 3, hy - 13, .6, FAR); else ear(hx + 7 - turn, hy - 13, 1, FUR);
+    ear(hx - 6 + turn, hy - 13, turn === 2 ? -.6 : -1, FUR);
+    el(q, hx, hy, 12, 10, RIM); el(q, hx, hy + 1, 11, 9, FUR);
+    let nx, ny = hy + 4;
+    if (turn === 0) { el(q, hx, hy + 5, 8, 4, FUR); eye(hx - 4, hy + 1, shut); eye(hx + 5, hy + 1, shut); nx = hx; }
+    else if (turn === 1) { el(q, hx + 6, hy + 5, 7, 4, FUR); eye(hx + 1, hy + 1, shut); eye(hx + 9, hy + 1, shut, true); nx = hx + 7; }
+    else { el(q, hx + 10, hy + 5, 5, 4, RIM); el(q, hx + 9, hy + 5, 5, 4, FUR); eye(hx + 5, hy, shut); nx = hx + 13; ny = hy + 3; }
+    R(q, nx, ny, 2, 2, '#e88aa0'); R(q, nx - 1, ny + 3, 1, 1, RIM); if (turn < 2) R(q, nx + 2, ny + 3, 1, 1, RIM);
+    q.globalAlpha = .5; if (turn < 2) { R(q, nx - 11, ny, 5, 1, '#cfd8ee'); R(q, nx - 10, ny + 2, 4, 1, '#cfd8ee'); R(q, nx + 7, ny, 5, 1, '#cfd8ee'); R(q, nx + 7, ny + 2, 4, 1, '#cfd8ee'); } else { R(q, nx - 10, ny + 1, 7, 1, '#cfd8ee'); R(q, nx - 9, ny + 3, 6, 1, '#cfd8ee'); } q.globalAlpha = 1; // 鬍鬚
+    hat(hx, hy, turn, t);
+  }
+  // 沿著幾個點畫出由粗到細的肢體
+  function tube(pts, r0, r1, col) {
+    const seg = pts.length - 1;
+    for (let k = 0; k < seg; k++) { const [ax, ay] = pts[k], [bx, by] = pts[k + 1], n = Math.ceil(Math.hypot(bx - ax, by - ay));
+      for (let i = 0; i <= n; i++) { const u = (k + i / n) / seg, r = Math.round(r0 + (r1 - r0) * u); el(q, Math.round(ax + (bx - ax) * i / n), Math.round(ay + (by - ay) * i / n), r, r, col); } }
+  }
+  // 在一圈關鍵姿勢之間平順地內插（u：0～1 循環）
+  function cycle(keys, u) {
+    const n = keys.length, f = ((u % 1) + 1) % 1 * n, i = f | 0, v = f - i;
+    return keys[i].map((_, j) => { const p0 = keys[(i + n - 1) % n][j], p1 = keys[i][j], p2 = keys[(i + 1) % n][j], p3 = keys[(i + 2) % n][j]; return .5 * (2 * p1 + (p2 - p0) * v + (2 * p0 - 5 * p1 + 4 * p2 - p3) * v * v + (3 * p1 - p0 - 3 * p2 + p3) * v * v * v); });
+  }
+  // [肘 x, 肘 y, 掌 x, 掌 y]：往前伸 → 往下抓水 → 往後推 → 收回胸前
+  const FORE = [[17, 8, 27, 10], [15, 12, 20, 18], [7, 11, 5, 16], [9, 11, 15, 11]];
+  // [膝 x, 膝 y, 掌 x, 掌 y]：收腿 → 蹬出 → 伸直滑行 → 彎回
+  const HIND = [[-6, 12, -15, 14], [-17, 10, -26, 12], [-21, 5, -33, 3], [-14, 8, -23, 13]];
+  function swimBody(t, ph) {
+    const u = ph / (Math.PI * 2), wave = k => Math.sin(ph - k) * 1.6;
+    for (let i = 0; i < 26; i++) { const v = i / 25; el(q, Math.round(-14 - i * 1.05), Math.round(wave(2 + v * 4) * (1 + v * 2.2) - v * 4), 2, i < 18 ? 2 : 1, FUR); R(q, Math.round(-15 - i * 1.05), Math.round(wave(2 + v * 4) * (1 + v * 2.2) - v * 4) - 3, 2, 1, RIM); }
+    const legs = far => {
+      const col = far ? FAR : FUR, o = far ? .5 : 0, dx = far ? 3 : 0, dy = far ? -2 : 0;
+      const [kx, ky, px, py] = cycle(HIND, u + o), [ex, ey, fx, fy] = cycle(FORE, u + o + .25);
+      tube([[-11 + dx, 2 + dy], [kx + dx, ky + dy], [px + dx, py + dy]], 4, 2, col); el(q, Math.round(px + dx - 1), Math.round(py + dy), 2, 2, col); R(q, px + dx - 3, py + dy + 1, 3, 1, RIM);
+      tube([[7 + dx, 3 + dy], [ex + dx, ey + dy], [fx + dx, fy + dy]], 3, 2, col); el(q, Math.round(fx + dx + 1), Math.round(fy + dy), 3, 2, col); R(q, fx + dx, fy + dy + 2, 4, 1, RIM);
+    };
+    legs(true);
+    const spine = [[-12, 2 + wave(1.8)], [-4, 1 + wave(1.1)], [4, 0 + wave(.5)], [11, -1 + wave(0)]];
+    spine.forEach(([x, y], i) => el(q, x, Math.round(y) - 1, [8, 7, 8, 7][i], [7, 6, 7, 7][i], RIM));
+    spine.forEach(([x, y], i) => el(q, x, Math.round(y), [8, 7, 8, 7][i], [6, 5, 7, 6][i], FUR));
+    legs(false);
+    const ty = Math.round(wave(.8));
+    R(q, -9, -10 + ty, 12, 6, '#d9a93c'); R(q, -8, -10 + ty, 10, 2, '#f6d478'); R(q, 3, -8 + ty, 2, 3, '#475064'); R(q, -5, -4 + ty, 2, 9, '#5a3d2c');
+  }
+  function cat(x, y, d, t, mode, ph, turn, tilt) { // mode：walk／stand／swim／float
+    q = kq; q.clearRect(0, 0, 110, 96); q.save(); q.translate(52, 52);
+    const float = mode === 'float';
+    let hx = 11, hy = -11; // 頭相對身體中心
+    if (mode === 'swim') { swimBody(t, ph); hx = 16; hy = -10 + Math.sin(ph - .2) * 1.2; }
+    else {
+      for (let i = 0; i < 24; i++) { const u = i / 23, tx = -13 - Math.sin(u * 2.4) * 8 + Math.sin(t * 2.2 + u * 3) * u * (float ? 5 : 3), ty = -1 - u * 20; el(q, Math.round(tx), Math.round(ty), 2, 2, FUR); R(q, Math.round(tx) - 1, Math.round(ty) - 3, 2, 1, RIM); }
+      const legs = far => {
+        const col = far ? FAR : FUR, o = far ? Math.PI : 0, dx = far ? 5 : 0, bx = -11 + dx, fx = 6 + dx;
+        if (float) { const k = Math.sin(t * 1.8 + o) * 2; limb(bx, 4, bx - 9 + k, 11 + k, col); limb(fx, 4, fx + 9 - k, 10 - k, col); }
+        else [[bx, o], [fx, o + Math.PI]].forEach(([lx, p]) => { const w = mode === 'walk' ? Math.sin(ph + p) * 4 : 0, lift = mode === 'walk' ? Math.max(0, Math.cos(ph + p)) * 3 : 0; limb(lx, 4, lx + w, 13 - lift, col); });
+      };
+      legs(true); el(q, -1, 1, 15, 8, RIM); el(q, -1, 2, 14, 7, FUR); el(q, -10, 2, 6, 7, FUR); el(q, 8, 1, 6, 7, FUR); legs(false);
+      R(q, -10, -10, 11, 6, '#d9a93c'); R(q, -9, -10, 9, 2, '#f6d478'); R(q, 1, -8, 2, 3, '#475064'); R(q, -6, -4, 2, 8, '#5a3d2c');
+      hy += mode === 'walk' ? -Math.abs(Math.sin(ph)) : Math.sin(t * 2) * .7;
+    }
+    q.restore();
+    q = hq; q.clearRect(0, 0, 64, 56); head(30, 26, turn, t); q = kq;
+    // 頭接在脖子上，傾斜角度只有身體的三分之一
+    const co = Math.cos(-tilt), si = Math.sin(-tilt), ax = hx * co - hy * si, ay = hx * si + hy * co;
+    c.save(); c.imageSmoothingEnabled = false; c.translate(Math.round(x), Math.round(y - 18)); c.scale(d * 1.3, 1.3);
+    c.save(); c.rotate(-tilt); c.drawImage(kit, -52, -52); c.restore();
+    c.translate(Math.round(ax), Math.round(ay)); c.rotate(-tilt * .32); c.drawImage(skull, -30, -26); c.restore();
+  }
+
+  const pose = { turn: 0, tilt: 0 }; let last = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame); const t = now / 1000; if (live) live(t); if (!view.hidden) { last = now; return; }
+    size(); c.imageSmoothingEnabled = false; const dt = Math.min(.05, (now - last) / 1000); last = now; const W = S().W;
+    const kx = (keys.ArrowRight || 0) - (keys.ArrowLeft || 0), ky = (keys.ArrowUp || 0) - (keys.ArrowDown || 0); if (kx || ky) want = -1; if (kx || ky) go(me.x + kx * 24, me.y + ky * 24 + (ky > 0 && me.y < 4 ? 14 : 0));
+    if (ky > 0) jump(); if (me.air) { me.air += me.vy * dt; me.vy -= 620 * dt; if (me.air <= 0) me.air = 0; }
+    const moving = !busy && step(dt); cam += (Math.max(0, Math.min(W - vw, me.x - vw / 2)) - cam) * Math.min(1, dt * 4); const cx = Math.round(cam);
+    backdrop(cx, t);
+    c.drawImage(room, -cx, 0); near = -1; let best = 30; if (!busy) TH().forEach(([, x, w, h, dz], i) => { const d = Math.hypot(Math.max(0, Math.abs(me.x - x - w / 2) - w / 2), WALK ? 0 : Math.max(0, Math.abs(me.y + 18 - (h / 2 - dz)) - h / 2)); if (i === want && d < 30) { best = -1; near = i; } else if (d < best) { best = d; near = i; } }); // 點過的東西優先
+    const draw = lit => TH().forEach(([id, x, w, h, dz, , , anim], i) => { const sx = x - cx, sy = FB + dz - h, glowing = dark && (id[0] === 'p' || id === 'cap'); if (lit !== glowing) return; if (i === near) { const g = c.createRadialGradient(sx + w / 2, sy + h / 2, 4, sx + w / 2, sy + h / 2, Math.max(w, h) * .9); g.addColorStop(0, dark ? '#7dffce33' : '#ffe2a077'); g.addColorStop(1, '#ffe2a000'); c.fillStyle = g; const z = Math.max(w, h) * .9; c.fillRect(sx + w / 2 - z, sy + h / 2 - z, z * 2, z * 2); } if (sx < vw && sx + w > 0) { c.drawImage(art[i], sx, sy); if (anim) anim(sx, sy, t); } });
+    draw(false);
+    const fly = me.y > 1, mode = fly ? (moving ? 'swim' : 'float') : moving ? 'walk' : 'stand'; const puss = () => { if (!fly) { c.globalAlpha = .35; el(c, Math.round(me.x - cx), Math.round(FB - me.y), 22, 3, '#0a0510'); c.globalAlpha = 1; } let turn = mode === 'swim' ? 2 : mode === 'walk' ? 1 : 0; if (!moving && near >= 0) { const o = TH()[near][1] + TH()[near][2] / 2 - me.x; if (Math.abs(o) > 12) { me.dir = Math.sign(o); turn = 1; } } pose.turn += (turn - pose.turn) * Math.min(1, dt * 12); pose.tilt += ((mode === 'swim' ? Math.max(-.32, Math.min(.32, (me.pitch || 0) * .45)) : mode === 'float' ? .16 + Math.sin(t * 1.3) * .1 : 0) - pose.tilt) * Math.min(1, dt * 7); cat(me.x - cx, FB - me.y - me.air + (mode === 'float' ? Math.sin(t * 2) * 2.5 : 0), me.dir, t, mode, me.gait, Math.round(pose.turn), pose.tilt); };
+    if (scene === 'hall' && dark) { c.globalAlpha = .84; R(c, 0, 0, vw, vh, '#060816'); c.globalAlpha = 1; draw(true); }
+    puss(); foreground(cx, t);
+    TH().forEach(([, x, w, h, dz], i) => { const b = btn[i], sx = x - cx, sy = FB + dz - h; b.style.cssText = `width:${w * k}px;height:${h * k}px;transform:translate(${sx * k}px,${sy * k}px)`; b.classList.toggle('near', i === near); if (i === near) { const tag = b.firstChild, bar = roomEl.querySelector('.top'), half = tag.offsetWidth / 2, m = (sx + w / 2) * k; tag.style.marginBottom = Math.min(0, sy * k - 12 - tag.offsetHeight - bar.offsetTop - bar.offsetHeight) + 'px'; tag.style.marginLeft = Math.max(half + 6, Math.min(innerWidth - half - 6, m)) - m + 'px'; } });
+    if (fade > 0) { c.globalAlpha = fade; R(c, 0, 0, vw, vh, '#efe4ff'); c.globalAlpha = 1; fade -= dt * 1.6; }
+  }
+
+  setScene('room'); requestAnimationFrame(frame);
+  requestAnimationFrame(() => requestAnimationFrame(() => { $('boot').remove(); $('cover').classList.add('off'); }));
+})();
+</script>
+</body>
+</html>
