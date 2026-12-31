@@ -125,6 +125,7 @@ window.catSave = (() => {
     ['🤫', '不爆雷', '可以給同學提示，不能直接說答案。'],
     ['⚠️', '不關掉', '還沒過關就關掉，這一章要從頭開始。']
   ];
+  const isHelper = () => catSave.name.normalize('NFKC').trim().toLowerCase() === 'helper'; // 小幫手：第一章改開 chapter1_helper.html
   const TEACHER = 'Han'; // 老師的名字：輸入這個名字，全部章節都會打開（大小寫都可以）。要改的話，第三～五章的檔案裡也有一行一樣的，要一起改
   const isTeacher = (n = catSave.name) => n.normalize('NFKC').trim().toLowerCase() === TEACHER.toLowerCase();
   const CHAPTERS = [ // 檔案要和 index.html 放在同一個資料夾
@@ -292,7 +293,7 @@ window.catSave = (() => {
   function leave(i) {
     leaving = i; leaveAt = performance.now(); (i ? [700, 560, 420, 300] : [520, 440, 360, 290]).forEach((f, n) => setTimeout(() => beep(f, .2), n * 170));
     $('fade').style.background = CHAPTERS[i].fade || (i ? '#efe4ff' : '#0b3f86'); setTimeout(() => $('fade').classList.add('on'), calm ? 0 : 700);
-    setTimeout(() => { location.href = CHAPTERS[i].file + '#' + catSave.tail(); }, calm ? 500 : 1250);
+    setTimeout(() => { location.href = (i === 0 && isHelper() ? 'chapter1_helper.html' : CHAPTERS[i].file) + '#' + catSave.tail(); }, calm ? 500 : 1250);
   }
   function showRules(next, free) { // 每一條都點過、打勾，才能選章節（free＝複習或老師，不用點）
     const ol = $('rules').querySelector('ol'), go = $('rules').querySelector('.go'), hint = $('rules').querySelector('p'), at = performance.now(), left = () => ol.querySelectorAll('button:not(.ok)').length;
@@ -303,11 +304,11 @@ window.catSave = (() => {
   }
   $('who').onsubmit = e => {
     e.preventDefault(); const known = catSave.enter($('name').value); if (!known) { $('name').placeholder = '先寫下名字喔'; $('name').value = ''; $('name').focus(); return; }
-    $('name').blur(); beep(660, .15); setTimeout(() => beep(880, .25), 120); showRules(() => showCards(isTeacher() ? '老師好！全部章節都打開了' : catSave.record().t || catSave.record().u > 1 ? `${known}，歡迎回來！想去哪一章？` : `${known}，準備好就出發吧！`), isTeacher());
+    $('name').blur(); beep(660, .15); setTimeout(() => beep(880, .25), 120); showRules(() => showCards(isHelper() ? '小幫手，請點第一章，進去看指南！' : isTeacher() ? '老師好！全部章節都打開了' : catSave.record().t || catSave.record().u > 1 ? `${known}，歡迎回來！想去哪一章？` : `${known}，準備好就出發吧！`), isTeacher() || isHelper());
   };
   document.querySelector('.again').onclick = () => showRules(() => { $('pick').hidden = false; }, true);
   document.querySelector('.swap').onclick = () => { catSave.enter(''); $('name').value = ''; $('pick').hidden = true; $('who').hidden = false; $('name').focus(); };
-  $('name').value = isTeacher() ? '' : catSave.name; // 不把老師的名字留在輸入框裡
+  $('name').value = isTeacher() || isHelper() ? '' : catSave.name; // 不把老師的名字留在輸入框裡
   if (catSave.came) showCards(`${catSave.name}，想去哪一章？`); // 從章節回來，不用再打一次名字
   addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); // 按瀏覽器「上一頁」回來時更新進度
   let drawn = 0;
