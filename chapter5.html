@@ -91,10 +91,10 @@ body input:not([readonly]):not([type=range]){-webkit-user-select:text;user-selec
 /* ===== 玩家存檔（三個檔案共用同一段）=====
    進度存在這台裝置的瀏覽器裡，換頁時也會跟著網址的 # 一起帶過去 */
 window.catSave = (() => {
-  const KEY = 'cat_escape_save', LAST = 5; let ok = false, came = false; // LAST＝最後一章
+  const KEY = 'cat_escape_save', LAST = 6; let ok = false, came = false; // LAST＝最後一章
   const clean = s => Array.from(String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim()).slice(0, 12).join('');
   const num = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v) || 0));
-  const tidy = r => ({ u: num(r && r.u, 1, LAST), t: num(r && r.t, 0, 359999), c: num(r && r.c, 0, 3), g: num(r && r.g, 0, 4095) }); // u＝開到第幾章 t＝最快秒數 c＝最多金幣 g＝第二章亮的燈（16＝門已打開、32＝走廊的門、64＝回到家、128～1024＝密室的晶石、2048＝密室的門）
+  const tidy = r => ({ u: num(r && r.u, 1, LAST), t: num(r && r.t, 0, 359999), c: num(r && r.c, 0, 3), g: num(r && r.g, 0, 16777215) }); // u＝開到第幾章 t＝最快秒數 c＝最多金幣 g＝第二章亮的燈（16＝門已打開、32＝走廊的門、64＝回到家、128～1024＝密室的晶石、2048＝密室的門）
   let db = { last: '', players: {} };
   function read() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d.players === 'object' && d.players) db = { last: clean(d.last), players: d.players }; } catch {} }
   function write() { try { localStorage.setItem(KEY, JSON.stringify(db)); ok = true; } catch {} }
@@ -130,7 +130,7 @@ window.catSave = (() => {
     signal: ['訊號塔', '有時候滿格，有時候一格都沒有。'], mail: ['信箱', '寄件人的名字是一串亂碼。'], arcade: ['遊戲機台', '螢幕閃著「請投幣」。你口袋裡有金幣嗎？'], cloud: ['雲端保險庫', '有一朵上了鎖的雲，裡面存著很重要的東西。'],
     bin: ['資源回收桶', '被刪掉的檔案都在這裡，說不定還救得回來。'], twin: ['虛擬貓', '牠長得和你一模一樣，你動，牠也動。'], lock: ['鎖定畫面', '最後的大門。要輸入正確的圖形，才能登出。']
   };
-  const GO = { port: ['回第四章', 'chapter4.html'], lock: ['回主畫面', 'index.html'] };
+  const GO = { port: ['回第四章', 'chapter4.html'], lock: ['往第六章', 'chapter6.html', 6] };
   // 之後要放謎題時：在這裡加上「代號: (stage, side) => { … }」，點開那樣東西就會執行
   const PLAY = {
   };
