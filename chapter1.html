@@ -441,7 +441,7 @@
       80% { transform: translateX(6px); }
     }
 
-    /* 老師設定 Modal */
+    /* 彈出視窗 */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -901,10 +901,10 @@ body input:not([readonly]):not([type=range]){-webkit-user-select:text;user-selec
 /* ===== 玩家存檔（三個檔案共用同一段）=====
    進度存在這台裝置的瀏覽器裡，換頁時也會跟著網址的 # 一起帶過去 */
 window.catSave = (() => {
-  const KEY = 'cat_escape_save', LAST = 5; let ok = false, came = false; // LAST＝最後一章
+  const KEY = 'cat_escape_save', LAST = 6; let ok = false, came = false; // LAST＝最後一章
   const clean = s => Array.from(String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim()).slice(0, 12).join('');
   const num = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v) || 0));
-  const tidy = r => ({ u: num(r && r.u, 1, LAST), t: num(r && r.t, 0, 359999), c: num(r && r.c, 0, 3), g: num(r && r.g, 0, 4095) }); // u＝開到第幾章 t＝最快秒數 c＝最多金幣 g＝第二章亮的燈（16＝門已打開、32＝走廊的門、64＝回到家、128～1024＝密室的晶石、2048＝密室的門）
+  const tidy = r => ({ u: num(r && r.u, 1, LAST), t: num(r && r.t, 0, 359999), c: num(r && r.c, 0, 3), g: num(r && r.g, 0, 16777215) }); // u＝開到第幾章 t＝最快秒數 c＝最多金幣 g＝第二章亮的燈（16＝門已打開、32＝走廊的門、64＝回到家、128～1024＝密室的晶石、2048＝密室的門）
   let db = { last: '', players: {} };
   function read() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d.players === 'object' && d.players) db = { last: clean(d.last), players: d.players }; } catch {} }
   function write() { try { localStorage.setItem(KEY, JSON.stringify(db)); ok = true; } catch {} }
@@ -1055,7 +1055,6 @@ window.catSave = (() => {
         <div style="display:flex;gap:6px;">
           <button id="soundBtn" class="icon-btn" type="button" title="音效開關">🔊</button>
           <button id="themeBtn" class="icon-btn" type="button" title="深淺色切換">🌙</button>
-          <button id="settingsBtn" class="icon-btn" type="button" title="老師設定">⚙️</button>
         </div>
       </div>
 
@@ -1093,36 +1092,6 @@ window.catSave = (() => {
         <button id="relockBtn" class="btn-primary" type="button">重新上鎖</button>
       </div>
     </aside>
-  </div>
-
-  <!-- 老師設定 Modal -->
-  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>老師設定</strong>
-        <button id="closeModalBtn" class="icon-btn" type="button">✕</button>
-      </div>
-      <label>
-        鎖的標題
-        <input id="cfgTitle" type="text" maxlength="30" />
-      </label>
-      <label>
-        正確密碼（4 位數字）
-        <input id="cfgCode" type="text" inputmode="numeric" maxlength="4" />
-      </label>
-      <label>
-        解鎖後訊息
-        <textarea id="cfgMessage" rows="3"></textarea>
-      </label>
-      <label class="modal-check">
-        <input id="cfgCooldown" type="checkbox" />
-        答錯後啟用 3 秒防亂猜冷卻
-      </label>
-      <div class="modal-actions">
-        <button id="cancelModalBtn" class="btn-ghost" type="button">取消</button>
-        <button id="saveModalBtn" class="btn-primary" type="button">儲存</button>
-      </div>
-    </div>
   </div>
 
   <script>
@@ -1398,7 +1367,7 @@ window.catSave = (() => {
     });
 
     document.addEventListener('keydown', (e) => {
-      if (!document.getElementById('lock-panel').classList.contains('open') || document.getElementById('settingsModal').classList.contains('show') || e.target.tagName === 'INPUT') return;
+      if (!document.getElementById('lock-panel').classList.contains('open') || e.target.tagName === 'INPUT') return;
       if (/^[0-9]$/.test(e.key)) inputDigit(e.key);
       else if (e.key === 'Backspace') backspace();
       else if (e.key === 'Enter') submitCode();
@@ -1423,33 +1392,6 @@ window.catSave = (() => {
       cfg.sound = !cfg.sound;
       saveCfg();
       applyTheme();
-    });
-
-    /* 老師設定 Modal */
-    const modal = document.getElementById('settingsModal');
-    document.getElementById('settingsBtn').addEventListener('click', () => {
-      document.getElementById('cfgTitle').value = cfg.title;
-      document.getElementById('cfgCode').value = cfg.code;
-      document.getElementById('cfgMessage').value = cfg.message;
-      document.getElementById('cfgCooldown').checked = cfg.cooldown;
-      modal.classList.add('show');
-    });
-
-    function closeModal() { modal.classList.remove('show'); }
-    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
-    document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
-    document.getElementById('saveModalBtn').addEventListener('click', () => {
-      const nextCode = document.getElementById('cfgCode').value.replace(/\D/g, '').slice(0, 4);
-      if (!/^\d{4}$/.test(nextCode)) return;
-      cfg.title = document.getElementById('cfgTitle').value.trim() || DEFAULT_CFG.title;
-      cfg.code = nextCode;
-      cfg.message = document.getElementById('cfgMessage').value.trim() || DEFAULT_CFG.message;
-      cfg.cooldown = document.getElementById('cfgCooldown').checked;
-      saveCfg();
-      applyTheme();
-      renderQuest();
-      renderBag();
-      closeModal();
     });
 
     applyTheme();
