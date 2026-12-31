@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<style id="boot">html{background:#ffe9c4!important}</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>第六章：星空飯店的電梯</title>
+<style>
+:root{--read:"PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0a1c;font-family:var(--read);color:#fff3d6}
+[hidden]{display:none!important}
+#cover{position:fixed;inset:0;z-index:100;background:#ffe9c4;transition:opacity .5s}#cover.off{opacity:0;pointer-events:none}
+#room{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:pointer}
+#room canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.top{position:absolute;left:50%;translate:-50% 0;top:max(14px,2vh);width:max-content;max-width:94vw;text-align:center;pointer-events:none;font-weight:800;font-size:17px;line-height:1.5;background:#1a1030d9;border-radius:20px;padding:6px 18px}
+.home,.bag{position:absolute;bottom:12px;z-index:5;font:800 16px var(--read);color:#fff3d6;background:#2a1a3aee;border:3px solid #d9a94a;border-radius:14px;padding:9px 16px}
+.home{right:12px;cursor:pointer}.bag{left:12px;pointer-events:none}
+.spot{position:absolute;left:0;top:0;border:0;background:none;padding:0;cursor:pointer}
+.tag{position:absolute;left:50%;bottom:100%;translate:-50% -6px;display:none;white-space:nowrap;color:#fff;font:800 17px var(--read);background:#2a1a3aee;border:2px solid #f0c46a;border-radius:12px;padding:5px 14px}
+.tag small{display:block;font-size:14px;color:#ffe08a}.spot.near .tag{display:block}
+#view{position:fixed;inset:0;z-index:20;overflow:auto;background:radial-gradient(circle at 50% 35%,#38234a,#120a1c 80%)}
+#view header{display:flex;align-items:center;gap:14px;padding:12px 16px 4px}
+#view h2{margin:0;font-size:25px;color:#ffe2a0}
+#view .body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:center;max-width:1100px;margin:auto;padding:6px 18px 22px;min-height:calc(100% - 66px)}
+#view.solo .body{grid-template-columns:minmax(0,1fr);max-width:760px;text-align:center}
+#stage{min-width:0;text-align:center}
+#stage svg{display:block;margin:auto;width:min(100%,calc(100vh - 104px));touch-action:none}
+#stage svg text{font-family:var(--read);font-weight:900}
+#stage canvas{image-rendering:pixelated;width:min(100%,calc((100vh - 230px)*1.24));border:14px solid #a8713f;border-radius:6px;outline:4px solid #1b0f08;box-shadow:inset 0 0 0 3px #1b0f08,0 14px 30px #000}
+#side p{margin:0 0 12px;font-size:20px;font-weight:700;line-height:1.65}
+#side .say{min-height:3.3em;color:#ffe08a}
+button.b{font:800 19px var(--read);color:#fff6dc;background:linear-gradient(#6a4a86,#3a2352);border:3px solid #120a1c;border-radius:14px;padding:10px 20px;margin:4px;cursor:pointer;box-shadow:inset 0 0 0 2px #cfa4e8,0 4px 0 #08040e}
+button.b.m{background:linear-gradient(#ee6a43,#a92f19);box-shadow:inset 0 0 0 2px #f0c46a,0 4px 0 #08040e}
+button.b:active{translate:0 3px}button:focus-visible{outline:3px solid #ffe27a;outline-offset:2px}
+.pad{display:grid;grid-template-columns:repeat(3,66px);justify-content:center;gap:4px;margin:4px 0 10px}.pad .b{margin:0;padding:0;height:58px;font-size:26px}
+.wheels{display:flex;justify-content:center;gap:min(18px,2.4vw);margin:8px 0 14px}.wheels>div{display:flex;flex-direction:column;align-items:center;gap:8px}
+.wheels .b{width:min(96px,19vw);padding:4px 0;margin:0;font-size:24px}.wheels svg{width:min(96px,19vw)!important}
+.turn{transition:transform .22s}.g{cursor:pointer}
+#end{position:fixed;inset:0;z-index:30;background:#05030d}#end canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#end>div{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(480px,92vw);text-align:center;color:#3a200c;background:#fff6dcf2;border:4px solid #b98a3c;border-radius:20px;padding:22px;opacity:0;pointer-events:none;transition:opacity 1s}
+#end.done>div{opacity:1;pointer-events:auto}#end h2{margin:0 0 8px;font-size:30px;color:#a92f19;overflow-wrap:anywhere}#end p{margin:0 0 14px;font-size:19px;font-weight:700;line-height:1.7}
+@media(max-width:760px){#view .body{grid-template-columns:minmax(0,1fr);gap:10px;align-items:start;padding:4px 12px 18px}#stage svg{width:min(100%,54vh)}#side{text-align:center}#side p{font-size:18px;margin-bottom:8px}#view h2{font-size:21px}.top{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.turn{transition:none}}
+</style>
+<style>
+/* 平板：點兩下不放大、長按不反白 */
+*{touch-action:pan-x pan-y}
+html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body input:not([readonly]):not([type=range]){-webkit-user-select:text;user-select:text}
+</style>
+<script>
+(() => {
+  const typing = e => e.target.closest && e.target.closest('input:not([readonly])'), stop = e => { if (!typing(e)) e.preventDefault(); };
+  ['selectstart', 'contextmenu', 'dblclick'].forEach(n => document.addEventListener(n, stop));
+  ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
+  // 有些平板會忽略上面的設定：連點時擋掉放大，再補回這一次點擊，連按「＋」才不會漏掉
+  let at = 0, sx = 0, sy = 0, lx = 0, ly = 0;
+  document.addEventListener('touchstart', e => { const p = e.changedTouches[0]; sx = p.clientX; sy = p.clientY; }, { passive: true, capture: true });
+  document.addEventListener('touchend', e => {
+    const p = e.changedTouches[0], now = Date.now(), tap = Math.hypot(p.clientX - sx, p.clientY - sy) < 12, twice = now - at < 400 && Math.hypot(p.clientX - lx, p.clientY - ly) < 40;
+    if (!tap || e.touches.length) { at = 0; return; } at = now; lx = p.clientX; ly = p.clientY;
+    if (!twice || !e.cancelable || typing(e)) return;
+    e.preventDefault(); const t = e.target; if (t.isConnected && !t.closest(':disabled')) t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: p.clientX, clientY: p.clientY }));
+  }, { passive: false, capture: true });
+})();
+</script>
+<style>
+.bag{pointer-events:auto;cursor:pointer}
+.nums{display:inline-grid;grid-template-columns:repeat(5,58px);gap:7px;margin:4px 0 10px}.nums .b{margin:0;padding:0;height:52px;font-size:24px}.nums .w{grid-column:span 2;font-size:18px}.nums .w.m{grid-column:span 3}
+.lcd{display:block;width:210px;margin:0 auto 8px;font:900 34px/1.35 var(--read);letter-spacing:.22em;text-align:center;color:#ffe27a;background:#0b0716;border:3px solid #d9a94a;border-radius:12px;min-height:54px;padding-left:.22em}
+#side{text-align:center}
+#side ul{list-style:none;text-align:left;margin:0;padding:0}#side li{background:#fff0c4;color:#3a200c;border:3px solid #a8713f;border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:18px;font-weight:700;line-height:1.6}
+.page{background:#fff0c4;color:#3a200c;border:5px solid #7a4a30;border-radius:10px 16px 16px 10px;min-height:270px;padding:26px 28px;font-size:23px;font-weight:700;line-height:1.85;text-align:left;box-shadow:inset 14px 0 18px -12px #7a4a3088,0 12px 26px #000;display:flex;flex-direction:column;justify-content:center}
+.page i{font-style:normal;color:#a08468}.page b{color:#a92f19}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.05;margin:0 3px}.fr u{text-decoration:none;border-top:2.5px solid}
+.pick{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px}.pick .b{margin:0;padding:8px 13px;font-size:18px}.b.on{background:linear-gradient(#ffd257,#d9902a)!important;color:#3a200c!important}
+#toast{position:fixed;left:50%;top:8px;translate:-50% 0;z-index:40;background:#fff0c4;color:#3a200c;border:4px solid #a8713f;border-radius:16px;padding:7px 20px;font-weight:900;font-size:18px;box-shadow:0 8px 24px #000a;opacity:0;pointer-events:none;transition:opacity .3s;width:max-content;max-width:92vw}#toast.on{opacity:1}
+#stage input[type=range],#side input[type=range]{width:min(230px,52vw);height:40px;accent-color:#ffb35c;vertical-align:middle;touch-action:none}
+@media(max-width:760px){.page{min-height:200px;font-size:19px;padding:18px 20px}.nums{grid-template-columns:repeat(5,54px)}}
+</style>
+<style>
+#view{background:radial-gradient(circle at 50% 35%,#6a3428,#1e0d10 80%)}#stage .pic{width:auto;max-width:100%;max-height:min(62vh,560px);height:62vh;object-fit:contain;background:#2a1a1e;border:6px solid #d9a94a;outline:4px solid #2a1216;border-radius:14px;box-shadow:0 14px 30px #000a}
+#side p{font-size:22px}.home,.tag{border-color:#d9a94a!important;background:#2a1216ee!important}.top{background:#2a1216d9!important}
+@media(max-width:760px){#stage .pic{height:44vh}#side p{font-size:19px}}
+</style><style>
+#view .body{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);max-width:1280px}#stage svg{width:100%;max-height:calc(100vh - 96px)}#stage .pic{image-rendering:pixelated}
+@media(max-width:760px),(orientation:portrait){#view .body{grid-template-columns:minmax(0,1fr);align-content:start;gap:12px}#stage svg{max-height:56vh}}
+@media(orientation:landscape) and (min-width:761px){.top{top:auto;bottom:max(24px,4vh)}}
+</style>
+</head>
+<body>
+<div id="cover"></div>
+<script>
+/* ===== 玩家存檔（三個檔案共用同一段）=====
+   進度存在這台裝置的瀏覽器裡，換頁時也會跟著網址的 # 一起帶過去 */
+window.catSave = (() => {
+  const KEY = 'cat_escape_save', LAST = 6; let ok = false, came = false; // LAST＝最後一章
+  const clean = s => Array.from(String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim()).slice(0, 12).join('');
+  const num = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v) || 0));
+  const tidy = r => ({ u: num(r && r.u, 1, LAST), t: num(r && r.t, 0, 359999), c: num(r && r.c, 0, 3), g: num(r && r.g, 0, 16777215) }); // u＝開到第幾章 t＝最快秒數 c＝最多金幣 g＝第二章亮的燈（16＝門已打開、32＝走廊的門、64＝回到家、128～1024＝密室的晶石、2048＝密室的門）
+  let db = { last: '', players: {} };
+  function read() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d.players === 'object' && d.players) db = { last: clean(d.last), players: d.players }; } catch {} }
+  function write() { try { localStorage.setItem(KEY, JSON.stringify(db)); ok = true; } catch {} }
+  const get = n => tidy(db.players['@' + n]);
+  function merge(n, r) { const a = get(n), b = tidy(r); db.players['@' + n] = { u: Math.max(a.u, b.u), c: Math.max(a.c, b.c), g: a.g | b.g, t: a.t && b.t ? Math.min(a.t, b.t) : a.t || b.t }; }
+  read();
+  const m = /[#&]p=([^&]*)/.exec(location.hash);
+  if (m) try { const p = JSON.parse(decodeURIComponent(m[1])), n = clean(p.n); if (n) { merge(n, p); db.last = n; came = true; } } catch {}
+  write();
+  if (m && ok) try { history.replaceState(null, '', location.pathname + location.search + location.hash.replace(/[#&]p=[^&]*/, '')); } catch {}
+  return {
+    came, get name() { return db.last; }, record: () => get(db.last),
+    enter(n) { const now = db; read(); if (!ok) db = now; db.last = clean(n); if (db.last) merge(db.last, {}); write(); return db.last; },
+    win(chapter, t, c) { const n = db.last, now = db; if (!n) return; read(); if (!ok) db = now; db.last = n; merge(n, { u: chapter + 1, t, c }); write(); },
+    lamp(bit) { const n = db.last, now = db; if (!n) return; read(); if (!ok) db = now; db.last = n; merge(n, { g: bit }); write(); },
+    tail: () => db.last ? 'p=' + encodeURIComponent(JSON.stringify({ n: db.last, ...get(db.last) })) : ''
+  };
+})();
+</script>
+
+<div id="room"><canvas></canvas><div class="top"></div><button type="button" class="home">主畫面</button></div>
+<div id="view" role="dialog" aria-modal="true" hidden><header><button type="button" class="b exit">離開</button><h2></h2></header><div class="body"><div id="stage"></div><div id="side"></div></div></div>
+<script>
+(() => {
+  /* ========== 要改內容，主要改這一區 ========== */
+  const MENU = 'index.html', WALK = true; // WALK：true 用走的和跳的，false 用飄的
+  const TEACHER = 'Han'; // 老師的名字，要和 index.html 裡的一樣
+
+  const W = 400, START = [200, -14], HELLO = '這是星空飯店的電梯。';
+  const INFO = { // 代號: [名稱, 文字]
+    door: ['電梯門', ''], panel: ['樓層按鈕', ''], rule: ['行李規定', ''], chart: ['水溫紀錄', ''], garden: ['花園海報', ''], mirror: ['起霧的鏡子', ''], card: ['收藏室的便條', ''], phone: ['緊急電話', ''], power: ['電力表', '']
+  };
+  const GO = {};
+  const PLAY = {}; // 每樣東西點開後做什麼，寫在下面
+  /* ============================================ */
+  const $ = id => document.getElementById(id), roomEl = $('room'), cv = roomEl.querySelector('canvas'), view = $('view'), stage = $('stage'), side = $('side'); let c = cv.getContext('2d');
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, any = a => a[Math.floor(Math.random() * a.length)], mix = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+  const R = (g, x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  let seed = 5; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const canvas = (w, h) => { const e = document.createElement('canvas'); e.width = w; e.height = h; return [e, e.getContext('2d')]; };
+  const el = (g, cx, cy, rx, ry, col) => { for (let y = -ry; y <= ry; y++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / (ry + .4)) ** 2))); R(g, cx - w, cy + y, w * 2 + 1, 1, col); } };
+  const box = (g, x, y, w, h, [a, b, d]) => { R(g, x, y, w, h, a); R(g, x, y, w, 2, b); R(g, x, y, 2, h, b); R(g, x, y + h - 3, w, 3, d); R(g, x + w - 3, y, 3, h, d); };
+  const line = (g, x0, y0, x1, y1, w, col) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)); for (let i = 0; i <= n; i++) R(g, x0 + (x1 - x0) * i / n - w / 2, y0 + (y1 - y0) * i / n - w / 2, w, w, col); };
+  const ink = '#1c1220', STEEL = ['#6c6a9c', '#a9a6d8', '#413d6e'], DARK = ['#3c3568', '#6257a0', '#241d47'], GOLD = ['#c9964a', '#f6dc95', '#7d5524'], WOOD = ['#7a4a30', '#a86e45', '#4a2a1c'], COL = ['#ffe7a8', '#ffb35c', '#6fd8ff', '#c58bff', '#fff'];
+  let audio = null;
+  function tone(f, d = .1, type = 'triangle', to) { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume(); const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); if (to) to.forEach(([w, x]) => o.frequency.linearRampToValueAtTime(x, t + d * w)); v.gain.setValueAtTime(.07, t); v.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(v); v.connect(audio.destination); o.start(); o.stop(t + d); } catch {} }
+  const tune = a => a.forEach((f, i) => setTimeout(() => tone(f, .28), i * 130)), meow = () => [0, 420].forEach(w => setTimeout(() => tone(620, .36, 'sawtooth', [[.35, 980], [1, 480]]), w));
+
+
+  const flat = (g, pts, col) => { const Y = pts.map(p => p[1]); for (let y = Math.min(...Y); y <= Math.max(...Y); y++) { const X = []; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; if ((p[1] <= y) !== (q[1] <= y)) X.push(p[0] + (y - p[1]) / (q[1] - p[1]) * (q[0] - p[0])); }); X.sort((a, b) => a - b); if (X.length > 1) R(g, X[0], y, X[1] - X[0], 1, col); } };
+
+  let scene = 'room', dark = false, FB = 200, vw = 0, vh = 0, k = 1, room = null, btn = [], art = [], lay = {};
+  const layer = (w, f) => { const [e, g] = canvas(Math.ceil(w), vh); f(g, Math.ceil(w)); return e; }, sky = (a, b, d) => { const s = c.createLinearGradient(0, 0, 0, FB); s.addColorStop(0, a); s.addColorStop(.6, b); s.addColorStop(1, d); c.fillStyle = s; c.fillRect(0, 0, vw, vh); };
+  const wide = p => vw + (S().W - vw) * p + 4, glowAt = (x, y, r, col, a) => { const g = c.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, col); g.addColorStop(1, col.slice(0, 7) + '00'); c.globalAlpha = a; c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; };
+
+  /* ===== 樓層資料：名字、解開後的發現 ===== */
+  const FLOOR = [null,
+    { name: '大廳', learn: '全部的行李是 45 公斤，平分給 3 台推車：45 ÷ 3 ＝ <b>15</b> 公斤。<br>先合起來、再平分，就是<b>平均</b>。' },
+    { name: '水族館', learn: '折線圖上，看時間、往上找點、再往左看溫度。<br>線往下掉得<b>最陡</b>的那一段，就是降最多的時候。' },
+    { name: '花園', learn: '整個圓是 360 度。<br>1/4 圓：360 ÷ 4 ＝ <b>90</b> 度，1/3 圓：360 ÷ 3 ＝ <b>120</b> 度，1/6 圓：360 ÷ 6 ＝ <b>60</b> 度。' },
+    { name: '畫廊', learn: '三角形任意兩邊的和，要<b>大於</b>第三邊。<br>4 ＋ 9 ＝ 13，所以第三邊要比 13 短；9 － 4 ＝ 5，所以也要比 5 長。' },
+    { name: '收藏室', learn: '三角柱：5 個面、9 條邊。六角錐：7 個面、7 個頂點。四角柱：6 個面、12 條邊。<br>面數一樣的形體，再數<b>邊</b>或<b>頂點</b>就分得出來。' },
+    { name: '機房', learn: '電梯裡已經有 1/4，還要 3/4 才會滿。<br>1/2 ＋ 1/6 ＋ 1/12 ＝ 6/12 ＋ 2/12 ＋ 1/12 ＝ 9/12 ＝ <b>3/4</b>。' },
+    { name: '星空頂樓', learn: '' }];
+  const BIT = f => 1 << (11 + f), TOPBIT = 1 << 18, boss = () => catSave.name.normalize('NFKC').trim().toLowerCase() === TEACHER.toLowerCase();
+  let memo = catSave.name ? catSave.record().g : 0; const solved = f => !!(memo & BIT(f)), upTo = () => { let n = 1; while (n < 7 && solved(n)) n++; return n; }, can = f => boss() || f <= upTo(), keep = b => { memo |= b; catSave.lamp(b); };
+  let fl = upTo(), pos = fl, dr = 0, ride = null, bootAt = 0; const top = roomEl.querySelector('.top'), tell = s => { top.textContent = s; };
+  const greet = () => { const f = FLOOR[fl]; tell(fl === 7 ? '到頂樓了！點電梯門，看看外面。' : solved(fl) ? `${fl} 樓 ${f.name}：已經解開了。去按樓層按鈕，繼續往上！` : `${fl} 樓 ${f.name}。點電梯門看看外面，線索可能就在電梯裡。`); };
+  function travel(to) { shut(); if (to === fl) { tell('就在這一層呀。'); return; } busy = true; ride = { from: fl, to, t: 0, go: .9 + Math.abs(to - fl) * .75 }; keys = {}; dest = { x: me.x, y: me.y }; tone(300, .3, 'triangle', [[1, 220]]); tell(`前往 ${to} 樓……`); }
+  function tick(dt) { // 關門 → 移動 → 叮！→ 開門
+    if (!ride) { if (bootAt < 1.1) { bootAt += dt; if (bootAt >= 1.1) { tone(880, .5); greet(); } } else dr = Math.min(1, dr + dt * 1.7); return; }
+    const r = ride; r.t += dt; if (r.t < .75) { dr = Math.max(0, 1 - r.t / .7); return; } dr = 0; const u = Math.min(1, (r.t - .75) / r.go), e = u * u * (3 - 2 * u), was = Math.round(pos); pos = r.from + (r.to - r.from) * e; if (Math.round(pos) !== was) tone(500 + Math.round(pos) * 40, .06);
+    if (u >= 1) { fl = pos = r.to; ride = null; busy = false; bootAt = .75; }
+  }
+  const hat = (hx, hy, turn) => { const x = hx + turn; R(q, x - 9, hy - 9, 19, 3, '#d9a94a'); R(q, x - 8, hy - 16, 17, 8, '#c9302f'); R(q, x - 8, hy - 16, 17, 2, '#f0665a'); R(q, x + 6, hy - 14, 3, 6, '#8f1c22'); el(q, x, hy - 17, 2, 1, '#f6dc95'); line(q, x - 9, hy - 6, x - 10, hy + 9, 1, '#d9a94a'); line(q, x + 10, hy - 6, x + 11, hy + 9, 1, '#d9a94a'); }; // 門房的小紅帽
+  const MAH = ['#6b2f24', '#8f4732', '#421a16'], BRS = ['#c9964a', '#f6dc95', '#7d5524'], PAPER = ['#fff0c4', '#fffbe8', '#cbb07a'];
+  const DG = { 0: 31599, 1: 11415, 2: 29671, 3: 29647, 4: 23497, 5: 31183, 6: 31215, 7: 29257, 8: 31727, 9: 31695 }, digit = (g, n, x, y, z, col) => { for (let i = 0; i < 15; i++) if (DG[n] >> (14 - i) & 1) R(g, x + i % 3 * z, y + (i / 3 | 0) * z, z, z, col); };
+
+  /* ===== 門外的風景（120×156）===== */
+  const VIEWS = [null,
+    (x, y, t) => { R(c, x, y, 120, 156, '#e8c890'); for (let i = 0; i < 6; i++) R(c, x + i * 24, y, 10, 126, '#dcb878'); R(c, x, y + 126, 120, 30, '#a8432f'); for (let i = 0; i < 6; i++) R(c, x + i * 22, y + 132, 12, 3, '#d9a94a'); R(c, x + 34, y + 18, 52, 34, '#6b2f24'); R(c, x + 37, y + 21, 46, 28, '#2a4a6a'); for (let i = 0; i < 9; i++) R(c, x + 40 + i * 17 % 40, y + 24 + i * 11 % 22, 1, 1, '#fff'); el(c, x + 60, y + 8, 16, 3, '#f6dc95'); for (let i = 0; i < 5; i++) R(c, x + 48 + i * 6, y + 11, 2, 5, '#fff6d0');
+      const b = Math.round(Math.sin(t * 2)); R(c, x + 14, y + 78 + b, 26, 22, '#a9b4c8'); R(c, x + 14, y + 78 + b, 26, 3, '#dfe8f4'); R(c, x + 18, y + 84 + b, 18, 9, '#1b2a3a'); [21, 30].forEach(a => R(c, x + a, y + 87 + b, 3, solved(1) ? 1 : 3, '#7dffce')); R(c, x + 17, y + 102 + b, 20, 22, '#c9302f'); R(c, x + 26, y + 104 + b, 2, 18, '#f6dc95'); R(c, x + 18, y + 72 + b, 18, 6, '#c9302f'); R(c, x + 19, y + 124, 7, 6, '#5a6478'); R(c, x + 28, y + 124, 7, 6, '#5a6478');
+      [[52, '#4f7fe0'], [76, '#4fae7c'], [98, '#d9743a']].forEach(([a, col], i) => { const n = solved(1) ? 2 : [3, 1, 2][i]; for (let j = 0; j < n; j++) box(c, x + a, y + 114 - j * 13, 18, 12, [col, '#fff0c4', '#3a2010']); R(c, x + a - 2, y + 126, 22, 2, '#c9964a'); [a + 1, a + 15].forEach(w => el(c, x + w, y + 131, 2, 2, ink)); }); },
+    (x, y, t) => { R(c, x, y, 120, 156, '#0f3a5c'); for (let i = 0; i < 5; i++) { c.globalAlpha = .12; flat(c, [[x + i * 28 - 6, y], [x + i * 28 + 8, y], [x + i * 28 + 26, y + 130], [x + i * 28 + 2, y + 130]], '#9fe0ff'); } c.globalAlpha = 1; R(c, x, y + 130, 120, 26, '#16283c'); R(c, x, y + 130, 120, 2, '#4a7a9a'); [[6, 66], [44, 48], [82, 66]].forEach(([a, h], i) => { R(c, x + a, y + 128 - h, 32, h, '#5a6478'); R(c, x + a + 2, y + 130 - h, 28, h - 8, solved(2) ? '#3fb0d8' : ['#2f7fb0', '#5a8f9a', '#3a6a8a'][i]); R(c, x + a + 2, y + 130 - h, 28, 2, '#bfefff'); for (let j = 0; j < 3; j++) { const fx = x + a + 6 + ((t * (6 + j * 3) + j * 9 + i * 5) % 18), fy = y + 138 - h + j * 12 % (h - 20); el(c, Math.round(fx), Math.round(fy), 3, 1, ['#ff9a4c', '#ffe27a', '#ff7fa8'][(i + j) % 3]); R(c, fx - 5, fy - 1, 2, 3, ['#ff9a4c', '#ffe27a', '#ff7fa8'][(i + j) % 3]); } for (let j = 0; j < 3; j++) R(c, x + a + 24, y + 124 - (t * 14 + j * 15) % (h - 12), 1, 1, '#fff'); }); const jx = x + 58 + Math.sin(t * .5) * 34, jy = y + 34 + Math.sin(t) * 6; el(c, Math.round(jx), Math.round(jy), 9, 6, '#d8a8ff'); for (let i = 0; i < 5; i++) for (let j = 0; j < 12; j++) R(c, jx - 7 + i * 3 + Math.sin(t * 3 + j * .6 + i) * 1.5, jy + 5 + j, 1, 1, '#c58bff'); },
+    (x, y, t) => { const s = c.createLinearGradient(0, y, 0, y + 156); s.addColorStop(0, '#9fdcf0'); s.addColorStop(1, '#e8f4c8'); c.fillStyle = s; c.fillRect(x, y, 120, 156); for (let i = 0; i < 6; i++) { R(c, x + i * 24, y, 2, 96, '#fff'); R(c, x, y + i * 22, 120, 1, '#ffffff99'); } R(c, x, y + 96, 120, 60, '#5fa84a'); for (let i = 0; i < 40; i++) R(c, x + i * 37 % 120, y + 98 + i * 23 % 56, 2, 3, i % 2 ? '#7cc25a' : '#4a8a3c'); [[20, '#ff5f7a', 8], [60, '#ffd257', 11], [98, '#7f9cff', 8]].forEach(([a, col, z], i) => { const up = solved(3) ? 0 : 10, h = 34 - up; R(c, x + a - 1, y + 132 - h, 3, h, '#3f8a3c'); el(c, x + a - 6, y + 122, 5, 2, '#4f9444'); el(c, x + a + 7, y + 118, 5, 2, '#4f9444'); if (solved(3)) { for (let j = 0; j < 7; j++) { const n = j / 7 * 6.28 + t * .2; el(c, Math.round(x + a + Math.cos(n) * z * .7), Math.round(y + 94 + Math.sin(n) * z * .7), 4, 4, col); } el(c, x + a, y + 94, 4, 4, '#8a5636'); } else el(c, x + a, y + 132 - h, 4, 6, col); }); if (solved(3)) for (let i = 0; i < 14; i++) { const u = (t * .8 + i / 14) % 1; R(c, x + 60 + (i % 7 - 3) * 18 * u, y + 60 - Math.sin(u * 3.1) * 30 + u * 50, 1, 2, '#fff'); } },
+    (x, y, t) => { R(c, x, y, 120, 156, '#4a3a5c'); for (let i = 0; i < 8; i++) R(c, x + i * 16, y, 1, 118, '#54436a'); R(c, x, y + 118, 120, 4, '#d9a94a'); R(c, x, y + 122, 120, 34, '#6b4a30'); for (let i = 0; i < 4; i++) R(c, x, y + 128 + i * 7, 120, 1, '#54391f'); const fr = (a, b, w, h, f) => { box(c, x + a, y + b, w, h, BRS); R(c, x + a + 4, y + b + 4, w - 8, h - 8, '#20304a'); c.save(); c.beginPath(); c.rect(x + a + 4, y + b + 4, w - 8, h - 8); c.clip(); f(x + a + 4, y + b + 4, w - 8, h - 8); c.restore(); }; fr(8, 24, 32, 40, (a, b, w, h) => { R(c, a, b, w, h, '#e8b890'); el(c, a + 12, b + 18, 8, 9, ink); [5, 18].forEach(p => flat(c, [[a + p, b + 12], [a + p + 3, b + 3], [a + p + 6, b + 12]], ink)); R(c, a + 8, b + 16, 2, 3, '#ffe27a'); R(c, a + 15, b + 16, 2, 3, '#ffe27a'); }); fr(84, 28, 28, 34, (a, b, w, h) => { R(c, a, b, w, h, '#3f8fc0'); R(c, a, b + 14, w, h, '#2a5a8a'); el(c, a + 14, b + 6, 3, 3, '#ffe27a'); }); [[62, 20]].forEach(([a, b]) => { if (solved(4)) { flat(c, [[x + a - 20, y + 74], [x + a, y + 38], [x + a + 20, y + 74]], '#d9a94a'); flat(c, [[x + a - 13, y + 70], [x + a, y + 46], [x + a + 13, y + 70]], '#6fd8ff'); } else { line(c, x + a - 20, y + 74, x + a + 20, y + 74, 3, '#d9a94a'); line(c, x + a - 20, y + 74, x + a - 12, y + 52, 3, '#d9a94a'); c.globalAlpha = .4 + .3 * Math.sin(t * 3); line(c, x + a - 12, y + 52, x + a + 20, y + 74, 1, '#fff'); c.globalAlpha = 1; } }); box(c, x + 38, y + 118, 44, 8, WOOD); [42, 74].forEach(a => R(c, x + a, y + 126, 4, 12, '#4a2a1c')); c.globalAlpha = .14; flat(c, [[x + 56, y], [x + 68, y], [x + 92, y + 120], [x + 32, y + 120]], '#fff3b0'); c.globalAlpha = 1; },
+    (x, y, t) => { R(c, x, y, 120, 156, '#1f3a3c'); for (let i = 0; i < 3; i++) { R(c, x, y + 26 + i * 30, 120, 3, '#7a5a34'); for (let j = 0; j < 6; j++) { const a = x + 5 + j * 20, b = y + 26 + i * 30, n = (i * 6 + j) % 5, col = ['#6fd8ff', '#ff9a4c', '#c58bff', '#7dffce', '#ffe27a'][(i * 2 + j) % 5]; if (n === 0) R(c, a, b - 11, 11, 11, col); else if (n === 1) flat(c, [[a, b], [a + 6, b - 14], [a + 12, b]], col); else if (n === 2) { R(c, a + 2, b - 13, 8, 13, col); el(c, a + 6, b - 13, 4, 1, '#fff'); } else if (n === 3) el(c, a + 6, b - 5, 5, 5, col); else flat(c, [[a, b], [a + 3, b - 10], [a + 9, b - 10], [a + 12, b]], col); } } R(c, x, y + 128, 120, 28, '#2a2030'); [[12, '#d9434a'], [48, '#e8b83c'], [84, '#4f7fe0']].forEach(([a, col], i) => { box(c, x + a, y + 108, 24, 26, [col, '#fff0c4', '#1a1420']); R(c, x + a - 2, y + 105, 28, 4, '#f6dc95'); if (solved(5)) { const b = Math.round(Math.sin(t * 2 + i) * 2); if (i === 1) flat(c, [[x + a + 3, y + 101 + b], [x + a + 12, y + 82 + b], [x + a + 21, y + 101 + b]], '#fff6dc'); else R(c, x + a + 5, y + 85 + b, 14, 16, '#fff6dc'); } }); },
+    (x, y, t) => { R(c, x, y, 120, 156, '#2a2f3c'); for (let i = 0; i < 5; i++) { R(c, x + i * 26, y, 6, 128, '#3a4252'); R(c, x + i * 26, y, 2, 128, '#5a6478'); } R(c, x, y + 128, 120, 28, '#1c2028'); for (let i = 0; i < 10; i++) flat(c, [[x + i * 14, y + 134], [x + i * 14 + 7, y + 134], [x + i * 14 + 1, y + 142], [x + i * 14 - 6, y + 142]], '#e8b83c'); [[28, 34, 17], [62, 26, 11]].forEach(([a, b, r], i) => { const n = solved(6) ? t * (i ? -3 : 2) : 0; el(c, x + a, y + b, r, r, '#8f9cb0'); for (let j = 0; j < 8; j++) { const v = n + j * .785; R(c, x + a + Math.cos(v) * (r + 2) - 2, y + b + Math.sin(v) * (r + 2) - 2, 5, 5, '#8f9cb0'); } el(c, x + a, y + b, r >> 1, r >> 1, '#2a2f3c'); }); box(c, x + 66, y + 60, 40, 68, ['#5a6478', '#8f9cb0', '#2a2f3c']); R(c, x + 74, y + 68, 24, 52, '#10141c'); const lv = solved(6) ? 1 : .25; for (let i = 0; i < 12; i++) if (solved(6)) R(c, x + 76, y + 114 - i * 4, 20, 3, Math.sin(t * 5 - i) > -.6 ? '#7dffce' : '#3fae8a'); if (!solved(6)) { R(c, x + 84, y + 84, 4, 12, '#e5533d'); R(c, x + 84, y + 99, 4, 4, '#e5533d'); } line(c, x + 20, y + 128, x + 20, y + 70, 3, '#c9562f'); line(c, x + 20, y + 70, x + 66, y + 70, 3, '#c9562f'); },
+    (x, y, t) => { const s = c.createLinearGradient(0, y, 0, y + 156); s.addColorStop(0, '#0c0c30'); s.addColorStop(.7, '#4a2a7a'); s.addColorStop(1, '#d9709a'); c.fillStyle = s; c.fillRect(x, y, 120, 156); for (let i = 0; i < 46; i++) if (Math.sin(t * 2 + i * 1.7) > -.6) R(c, x + i * 47 % 120, y + i * 31 % 108, 1 + (i % 9 === 0), 1 + (i % 9 === 0), '#fff'); el(c, x + 88, y + 30, 13, 13, '#fff3c0'); el(c, x + 83, y + 27, 11, 11, '#2a1c54'); const u = t * .22 % 1; for (let i = 0; i < 12; i++) R(c, x + 110 - u * 130 + i * 2, y + 14 + u * 40 - i * .7, 2, 1, i > 8 ? '#ffffff55' : '#fff'); for (let i = 0; i < 9; i++) { const h = 10 + i * 13 % 22; R(c, x + i * 14, y + 122 - h, 12, h, '#1c1440'); R(c, x + i * 14 + 3, y + 126 - h, 2, 2, '#ffe27a'); } R(c, x, y + 122, 120, 34, '#3a2a54'); R(c, x, y + 122, 120, 3, '#8f7ab8'); line(c, x + 34, y + 134, x + 44, y + 108, 2, '#c9964a'); line(c, x + 54, y + 134, x + 44, y + 108, 2, '#c9964a'); line(c, x + 32, y + 116, x + 58, y + 94, 7, '#8f9cb0'); line(c, x + 32, y + 115, x + 58, y + 93, 2, '#dfe8f4'); }
+  ];
+  const frameOf = (g, w, h) => { box(g, 0, 0, w, h, BRS); R(g, 3, 3, w - 6, h - 6, '#fff0c4'); };
+  const THINGS = [ // [代號, x, 寬, 高, 離地（負的）, 畫法, 會動的部分]
+    ['door', 140, 120, 156, -2, () => {}, (x, y, t) => { c.save(); c.beginPath(); c.rect(x, y, 120, 156); c.clip(); if (dr > 0) VIEWS[fl](x, y, t); if (ride && dr === 0) R(c, x, y, 120, 156, '#120a0c'); const w = Math.round(60 * (1 - dr)); [x + w - 60, x + 120 - w].forEach((a, i) => { box(c, a, y, 60, 156, BRS); R(c, a + 6, y + 8, 48, 66, '#a8743a'); R(c, a + 6, y + 82, 48, 66, '#a8743a'); R(c, a + 6, y + 8, 48, 2, '#7d5524'); R(c, a + 6, y + 82, 48, 2, '#7d5524'); for (let j = 0; j < 4; j++) { flat(c, [[a + 30, y + 16 + j * 14], [a + 38, y + 23 + j * 14], [a + 30, y + 30 + j * 14], [a + 22, y + 23 + j * 14]], j % 2 ? '#f6dc95' : '#8f1c22'); } for (let j = 0; j < 7; j++) R(c, a + 12 + j * 6, y + 90, 2, 50, '#8a5c2a'); }); if (dr < .02) { R(c, x + 59, y, 2, 156, '#3a2010'); if (ride) { const v = (pos * 160) % 160; c.globalAlpha = .8; R(c, x + 59, y + v - 20, 2, 26, '#fff3b0'); c.globalAlpha = 1; } } c.restore(); }],
+    ['rule', 84, 46, 40, -122, (g, w, h) => { frameOf(g, w, h); [[8, 24], [19, 24], [30, 24]].forEach(([a, b]) => { R(g, a, b - 9, 8, 9, '#c9562f'); R(g, a - 1, b, 10, 2, '#5a3828'); }); R(g, 8, 30, 30, 2, '#8a6a4a'); R(g, 8, 8, 30, 3, '#8f1c22'); }],
+    ['chart', 14, 62, 46, -118, (g, w, h) => { frameOf(g, w, h); for (let i = 0; i < 4; i++) R(g, 9, 10 + i * 8, 46, 1, '#d8c08a'); [[10, 34], [18, 29], [27, 17], [36, 10], [45, 15], [54, 32]].reduce((p, q2) => { if (p) line(g, ...p, ...q2, 2, '#2f6fd0'); el(g, ...q2, 1, 1, '#c9302f'); return q2; }, null); R(g, 8, 6, 1, 33, ink); R(g, 8, 38, 48, 1, ink); }],
+    ['garden', 16, 46, 64, -44, (g, w, h) => { frameOf(g, w, h); [['#ff5f7a', 14], ['#ffd257', 32], ['#7f9cff', 50]].forEach(([col, y]) => { el(g, 13, y, 4, 4, col); el(g, 13, y, 1, 1, '#8a5636'); el(g, 32, y, 7, 7, '#fff'); el(g, 32, y, 6, 6, '#e8d8a8'); flat(g, [[32, y], [32, y - 7], [39, y - 5], [39, y]], col); }); }],
+    ['mirror', 76, 50, 78, -36, (g, w, h) => { box(g, 0, 0, w, h, BRS); R(g, 4, 4, w - 8, h - 8, '#9fc4cc'); for (let i = 0; i < 90; i++) R(g, 5 + i * 17 % 36, 5 + i * 29 % 66, 5, 3, i % 2 ? '#b8d6da' : '#aacdd4'); line(g, 10, 60, 34, 14, 2, '#cfe6ea'); }, (x, y, t) => { if (Math.sin(t * 1.3) > .9) { R(c, x + 34, y + 12, 1, 7, '#fff'); R(c, x + 31, y + 15, 7, 1, '#fff'); } }],
+    ['panel', 272, 40, 108, -30, (g, w, h) => { box(g, 0, 0, w, h, BRS); R(g, 4, 4, w - 8, 18, '#1b120c'); }, (x, y, t) => { digit(c, Math.round(pos), x + 17, y + 6, 3, '#ff7a3c'); if (ride) { const a = (t * 14 | 0) % 5; flat(c, ride.to > ride.from ? [[x + 8, y + 15 - a], [x + 11, y + 10 - a], [x + 14, y + 15 - a]] : [[x + 8, y + 9 + a], [x + 11, y + 14 + a], [x + 14, y + 9 + a]], '#ff7a3c'); } for (let i = 1; i <= 7; i++) { const a = x + (i === 7 ? 20 : i % 2 ? 12 : 28), b = y + 92 - ((i - 1) >> 1) * 19, on = can(i); el(c, a, b, 7, 7, '#5a3a18'); el(c, a, b, 6, 6, !on ? '#6a5a48' : i === fl ? '#ffb347' : '#fff0c4'); digit(c, i, a - 1, b - 2, 1, on ? ink : '#3a2f28'); if (on && i === upTo() && i !== fl && !ride && Math.sin(t * 5) > 0) { c.globalAlpha = .5; el(c, a, b, 9, 9, '#ffe27a'); c.globalAlpha = 1; digit(c, i, a - 1, b - 2, 1, ink); } } }],
+    ['card', 322, 64, 46, -118, (g, w, h) => { frameOf(g, w, h); [['#d9434a', 9], ['#e8b83c', 20], ['#4f7fe0', 31]].forEach(([col, y]) => { R(g, 8, y, 8, 7, col); R(g, 20, y + 1, 32 - y % 7, 2, '#8a6a4a'); R(g, 20, y + 4, 22, 2, '#cbb07a'); }); R(g, 28, 0, 8, 5, '#c9302f'); }],
+    ['phone', 322, 28, 50, -56, (g, w, h) => { box(g, 0, 0, w, h, ['#c9302f', '#f0665a', '#7e1a1f']); R(g, 5, 6, 18, 12, '#2a1216'); R(g, 5, 22, 6, 22, '#1b120c'); R(g, 3, 20, 10, 6, '#1b120c'); R(g, 3, 40, 10, 6, '#1b120c'); for (let i = 0; i < 6; i++) R(g, 16 + i % 2 * 4, 24 + (i >> 1) * 6, 3, 4, '#f6dc95'); }],
+    ['power', 356, 32, 66, -44, (g, w, h) => { box(g, 0, 0, w, h, ['#4a5264', '#8f9cb0', '#262b36']); R(g, 12, 5, 8, 4, '#cfd6e4'); R(g, 7, 9, 18, 50, '#10141c'); }, (x, y, t) => { for (let i = 0; i < 4; i++) R(c, x + 9, y + 47 - i * 12, 14, 10, solved(6) || !i ? (Math.sin(t * 4) > -.7 || solved(6) ? '#7dffce' : '#3fae8a') : '#26303c'); }]
+  ];
+  function build(g, W) { // 車廂：木牆、黃銅扶手、地毯
+    R(g, 0, 0, W, vh, MAH[0]); for (let i = 0; i < 9; i++) { const x = i * 45 - 3; R(g, x, 0, 2, FB, MAH[2]); R(g, x + 2, 0, 1, FB, MAH[1]); } for (let i = 0; i < 260; i++) R(g, i * 97 % W, i * 53 % FB, 1, 5 + i % 9, i % 2 ? '#743427' : '#612a20');
+    R(g, 0, FB - 34, W, 3, MAH[2]); R(g, 0, FB - 31, W, 31, '#58241c'); for (let i = 0; i < 9; i++) box(g, i * 45 + 4, FB - 27, 36, 22, ['#6b2f24', '#8f4732', '#421a16']); R(g, 0, FB - 42, W, 5, BRS[0]); R(g, 0, FB - 42, W, 1, BRS[1]); R(g, 0, FB - 38, W, 1, BRS[2]);
+    const ty = Math.max(0, FB - 214); R(g, 0, 0, W, ty + 4, '#3a1a16'); for (let y = ty - 40, n = 0; y > -40; y -= 40, n++) for (let x = 0; x < W; x += 50) { box(g, x + 3, y + 3, 44, 34, ['#54251c', '#7a3a2a', '#2a1210']); flat(g, [[x + 25, y + 10], [x + 35, y + 20], [x + 25, y + 30], [x + 15, y + 20]], n % 2 ? '#8a5c2a' : '#6b2f24'); } R(g, 0, ty, W, 5, BRS[0]); R(g, 0, ty, W, 1, BRS[1]); for (let i = 0; i < 4; i++) { el(g, 50 + i * 100, ty + 8, 20, 3, '#fff3c0'); }
+    box(g, 130, FB - 168, 140, 170, BRS); R(g, 136, FB - 162, 128, 164, '#3a2010'); // 門框
+    box(g, 132, FB - 194, 136, 24, BRS); R(g, 136, FB - 190, 128, 16, '#1b120c');
+    R(g, 0, FB - 2, W, vh, '#7e1f2c'); R(g, 0, FB - 2, W, 2, '#421a16'); let h = 8; for (let y = FB + 5; y < vh; y += h, h *= 1.3) for (let x = -20; x < W; x += 28) { const a = x + (y | 0) % 3 * 9; flat(g, [[a, y], [a + 7, y - 3], [a + 14, y], [a + 7, y + 3]], '#d9a94a'); } R(g, 128, FB - 2, 144, 4, BRS[1]);
+    [[0, 6], [W - 6, 6]].forEach(([x, w]) => { R(g, x, 0, w, vh, '#2a1216'); R(g, x ? x : w - 1, 0, 1, vh, BRS[0]); });
+  }
+  let prev = 0;
+  function backdrop(cx, t) { // 車廂外面的電梯井
+    tick(Math.min(.05, Math.max(0, t - prev))); prev = t; R(c, 0, 0, vw, vh, '#120a0e'); const off = pos * 160; for (let i = -1; i < 6; i++) { const y = ((i * 60 + off) % 360 + 360) % 360 - 40; R(c, 0, y, vw, 3, '#241519'); R(c, 0, y + 24, vw, 1, '#1c1014'); } for (let x = -cx - 60; x > -20; x -= 24) R(c, x, 0, 2, vh, '#3a2a2e'); for (let x = -cx + W + 20; x < vw + 20; x += 24) R(c, x, 0, 2, vh, '#3a2a2e');
+    roomEl.style.translate = ride && ride.t > .75 && !calm ? `0 ${(Math.sin(t * 38) * 1.2).toFixed(1)}px` : '';
+  }
+  function foreground(cx, t) { // 門上方的樓層燈、頂燈的光
+    for (let i = 1; i <= 7; i++) { const x = 140 + i * 15 - cx, on = Math.round(pos) === i; el(c, x, FB - 182, 5, 5, on ? '#ffb347' : solved(i) ? '#4fae7c' : '#3a2a20'); digit(c, i, x - 1, FB - 184, 1, on ? ink : '#f6dc95'); }
+    c.globalAlpha = .07; for (let i = 0; i < 4; i++) flat(c, [[34 + i * 100 - cx, FB - 206], [66 + i * 100 - cx, FB - 206], [92 + i * 100 - cx, FB + 20], [8 + i * 100 - cx, FB + 20]], '#fff3c0'); c.globalAlpha = 1;
+  }
+
+  /* ===== 電梯裡的線索 ===== */
+  const T = (x, y, s, z = 20, col = '#3a200c', more = '') => `<text x="${x}" y="${y}" font-size="${z}" fill="${col}" text-anchor="middle" dominant-baseline="central" ${more}>${s}</text>`, sheet = (w, h, inner) => `<rect x="4" y="4" width="${w - 8}" height="${h - 8}" rx="8" fill="#c9964a" stroke="#1b0f08" stroke-width="4"/><rect x="18" y="18" width="${w - 36}" height="${h - 36}" fill="#fff0c4"/>${inner}`;
+  const each = (sel, f) => stage.querySelectorAll(sel).forEach(e => { e.style.cursor = 'pointer'; e.onclick = () => f(e.dataset.i, e); });
+  function panelView() {
+    show('樓層按鈕'); let s = '<rect x="6" y="6" width="308" height="428" rx="16" fill="#c9964a" stroke="#1b0f08" stroke-width="5"/><rect x="16" y="16" width="288" height="408" rx="10" fill="none" stroke="#f6dc95" stroke-width="3"/><rect x="90" y="28" width="140" height="56" rx="6" fill="#1b120c"/>' + T(160, 58, fl, 40, '#ff7a3c');
+    for (let i = 1; i <= 7; i++) { const x = i === 7 ? 160 : i % 2 ? 90 : 230, y = 378 - ((i - 1) >> 1) * 84, on = can(i); s += `<g data-i="${i}" role="button" aria-label="${i} 樓"><circle cx="${x + 3}" cy="${y + 4}" r="34" fill="#7d5524"/><circle cx="${x}" cy="${y}" r="33" fill="${!on ? '#6a5a48' : i === fl ? '#ffb347' : '#fff0c4'}" stroke="#1b0f08" stroke-width="4"/>${T(x, y, on ? i : '🔒', on ? 34 : 24, '#3a200c')}${solved(i) ? `<circle cx="${x + 26}" cy="${y - 24}" r="11" fill="#4fae7c" stroke="#1b0f08" stroke-width="3"/><path d="M${x + 21} ${y - 24}l4 4 7-8" fill="none" stroke="#fff" stroke-width="3"/>` : ''}</g>`; }
+    svg('0 0 320 440', s); const say = P(`現在在 <b>${fl} 樓 ${FLOOR[fl].name}</b>。要去幾樓？`, 'say'); P(can(7) ? '電力滿了，可以到頂樓了！' : '解開一層樓的謎題，上面一層的按鈕就會亮。');
+    each('[data-i]', i => { i = +i; if (!can(i)) { bad(); say.textContent = `${i} 樓的按鈕按不動。先解開 ${upTo()} 樓的謎題。`; return; } tone(660, .1); travel(i); });
+  }
+  const clue = { // 每一張線索：[圖, 說明]
+    rule() { show('行李規定'); svg('0 0 480 360', sheet(480, 360, T(240, 62, '行 李 規 定', 32, '#8f1c22') + '<path d="M60 92H420" stroke="#8f1c22" stroke-width="3"/>' + T(240, 132, '每一台推車的行李', 27) + T(240, 172, '都要一樣重', 32, '#c9302f') + T(240, 214, '機器人才推得走', 27) + [130, 240, 350].map((x, i) => `<rect x="${x - 28}" y="${262 - [18, 8, 26][i] * 0}" width="56" height="36" rx="5" fill="${['#4f7fe0', '#4fae7c', '#d9743a'][i]}"/><path d="M${x - 38} 302H${x + 38}" stroke="#5a3828" stroke-width="6"/><circle cx="${x - 22}" cy="312" r="7" fill="#3a200c"/><circle cx="${x + 22}" cy="312" r="7" fill="#3a200c"/>`).join(''))); P('一張舊舊的規定，貼在門邊。'); },
+    chart() { show('水溫紀錄'); const D = [[8, 20], [10, 22], [12, 27], [14, 30], [16, 28], [18, 21]], X = h => 90 + (h - 8) * 37, Y = v => 350 - (v - 18) * 21; let s = T(265, 44, '水族館　今天的水溫', 24, '#8f1c22'); for (let v = 18; v <= 32; v++) s += `<path d="M90 ${Y(v)}H480" stroke="${v % 2 ? '#e4cf96' : '#c0a468'}" stroke-width="${v % 2 ? 1 : 2}"/>` + (v % 2 ? '' : T(68, Y(v), v, 17)); D.forEach(([h]) => s += `<path d="M${X(h)} 350V56" stroke="#e4cf96" stroke-width="1.5"/>` + T(X(h), 372, h, 18)); s += T(60, 40, '（度）', 15) + T(488, 372, '（時）', 15) + `<path d="M90 50V350H484" fill="none" stroke="#3a200c" stroke-width="4"/><path d="M80 344l20-7M80 338l20-7" stroke="#fff0c4" stroke-width="5"/><path d="M80 347l20-7M80 339l20-7" stroke="#3a200c" stroke-width="2"/><path d="M${D.map(([h, v]) => X(h) + ' ' + Y(v)).join('L')}" fill="none" stroke="#2f6fd0" stroke-width="5" stroke-linejoin="round"/>` + D.map(([h, v]) => `<circle cx="${X(h)}" cy="${Y(v)}" r="7" fill="#c9302f" stroke="#fff" stroke-width="2"/>`).join(''); svg('0 0 530 410', sheet(530, 410, s)); P('牆上掛著一張折線圖，橫的是時間，直的是水溫。'); },
+    garden() { show('花園海報'); const pie = (x, y, n, col) => { let s = `<circle cx="${x}" cy="${y}" r="42" fill="#fff" stroke="#3a200c" stroke-width="3"/><path d="M${x} ${y}V${y - 42}A42 42 0 0 1 ${x + 42 * Math.sin(6.2832 / n)} ${y - 42 * Math.cos(6.2832 / n)}Z" fill="${col}"/>`; for (let i = 0; i < n; i++) s += `<path d="M${x} ${y}L${x + 42 * Math.sin(6.2832 * i / n)} ${y - 42 * Math.cos(6.2832 * i / n)}" stroke="#3a200c" stroke-width="3"/>`; return s; }; svg('0 0 420 460', sheet(420, 460, T(210, 50, '灑多大片，花才會開？', 25, '#3f7a3c') + [['#ff5f7a', 4], ['#ffd257', 3], ['#7f9cff', 6]].map(([col, n], i) => flower(110, 130 + i * 112, 26, col) + `<path d="M165 ${130 + i * 112}h40m-10-9l11 9-11 9" fill="none" stroke="#3a200c" stroke-width="5"/>` + pie(290, 130 + i * 112, n, col)).join(''))); P('每一種花的旁邊，都有一個切開的圓。有顏色的那一片，就是灑水器要灑的範圍。'); },
+    mirror() { // 用手擦掉霧氣，字是左右相反的
+      show('起霧的鏡子'); let s = '<rect x="4" y="4" width="412" height="372" rx="14" fill="#c9964a" stroke="#1b0f08" stroke-width="5"/><rect x="24" y="24" width="372" height="332" fill="#6f9aa6"/><path d="M60 330L200 50M90 340L240 40" stroke="#8fb6c0" stroke-width="10" opacity=".5"/>' + `<g transform="translate(420 0) scale(-1 1)">${T(210, 130, '修畫框的木條', 32, '#1b2f3a')}${T(210, 190, '要選能用的裡面', 32, '#1b2f3a')}${T(210, 254, '最長的那一根', 40, '#8f1c22')}</g>`; for (let y = 0; y < 14; y++) for (let x = 0; x < 16; x++) s += `<rect class="fog" x="${24 + x * 23.25}" y="${24 + y * 23.7}" width="24" height="24.5" fill="${(x * 7 + y * 5) % 3 ? '#cfe2e6' : '#dcebee'}"/>`; const v = svg('0 0 420 380', s), fog = [...v.querySelectorAll('.fog')]; let on = false; const wipe = e => { const m = v.getScreenCTM().inverse(), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); fog.forEach(f => { if (Math.hypot(+f.getAttribute('x') + 12 - p.x, +f.getAttribute('y') + 12 - p.y) < 34) f.style.opacity = 0; }); }; v.onpointerdown = e => { on = true; wipe(e); tone(900, .05, 'sine'); }; v.onpointermove = e => { if (on) wipe(e); }; act.up = () => { on = false; }; P('鏡子上都是霧氣。用手指擦擦看。'); P('擦出來的字，好像左右相反？', 'say'); },
+    card() { show('收藏室的便條'); svg('0 0 460 330', sheet(460, 330, T(230, 56, '收藏室整理便條', 27, '#8f1c22') + [['#d9434a', '紅色台子', '有 9 條邊'], ['#e8b83c', '黃色台子', '有 7 個頂點'], ['#4f7fe0', '藍色台子', '有 12 條邊']].map(([col, a, b], i) => `<rect x="50" y="${92 + i * 66}" width="42" height="42" rx="6" fill="${col}" stroke="#3a200c" stroke-width="3"/>` + T(165, 114 + i * 66, a, 25) + T(325, 114 + i * 66, b, 28, '#c9302f')).join('') + T(230, 292, '其他的寫在台子上', 18, '#8a6a4a'))); P('字條只寫了一半，另一半在 5 樓的收藏室。'); },
+    power() { show('電力表'); svg('0 0 260 420', `<rect x="90" y="8" width="80" height="26" rx="6" fill="#cfd6e4" stroke="#1b0f08" stroke-width="4"/><rect x="30" y="30" width="200" height="380" rx="18" fill="#4a5264" stroke="#1b0f08" stroke-width="5"/>` + [0, 1, 2, 3].map(i => `<rect x="54" y="${316 - i * 88}" width="152" height="78" rx="6" fill="${solved(6) || !i ? '#7dffce' : '#26303c'}" stroke="#10141c" stroke-width="3"/>`).join('')); P(solved(6) ? '電力全滿了！可以到頂樓。' : '電梯的電力分成一樣大的 4 格，現在只有 1 格亮著。'); if (!solved(6)) P('電力不夠，到不了頂樓。'); },
+    phone() { show('緊急電話'); const e = document.createElement('div'); svg('0 0 300 340', `<rect x="40" y="10" width="220" height="320" rx="20" fill="#c9302f" stroke="#1b0f08" stroke-width="5"/><rect x="66" y="34" width="168" height="70" rx="8" fill="#2a1216"/>${T(150, 70, '櫃台', 34, '#ffb347')}<path d="M88 140v140M72 132h34v34h-34zM72 262h34v34h-34z" stroke="#1b120c" stroke-width="20" stroke-linejoin="round" fill="#1b120c"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<rect x="${134 + i % 3 * 34}" y="${134 + (i / 3 | 0) * 40}" width="26" height="30" rx="5" fill="#f6dc95"/>`).join('')}`); [0, 260].forEach(w => setTimeout(() => tone(440, .18, 'square'), w)); const s = ['', '「大廳的機器人很守規矩。電梯裡應該貼著一張<b>行李規定</b>。」', '「每一缸魚喜歡的溫度不一樣。看看電梯裡的<b>水溫紀錄</b>。」', '「花只喝剛剛好的水。電梯裡有一張<b>花園海報</b>。」', '「畫框的木條不能亂選喔。把電梯裡的<b>鏡子</b>擦乾淨看看。」', '「收藏室的便條只寫一半？另一半貼在<b>電梯裡</b>。」', '「充電以前，先看電梯裡的<b>電力表</b>，現在有多少電？」', '「恭喜你到頂樓了！星星很漂亮吧？」']; P('「喂，這裡是櫃台。」'); P(solved(fl) && fl < 7 ? '「這一層解開了，請往上一層。」' : s[fl], 'say'); }
+  };
+  const flower = (x, y, r, col) => Array.from({ length: 6 }, (_, i) => `<circle cx="${(x + Math.cos(i * 1.0472) * r * .62).toFixed(1)}" cy="${(y + Math.sin(i * 1.0472) * r * .62).toFixed(1)}" r="${(r * .42).toFixed(1)}" fill="${col}" stroke="#3a200c" stroke-width="2"/>`).join('') + `<circle cx="${x}" cy="${y}" r="${r * .32}" fill="#8a5636" stroke="#3a200c" stroke-width="2"/>`;
+
+  /* ===== 六層樓的謎題 ===== */
+  function done(f) { // 解開：記錄下來，換成「發現」
+    keep(BIT(f)); tune([523, 659, 784, 1047]); act = {}; side.replaceChildren(); P(`<b>${f} 樓解開了！</b>`, 'say'); P(FLOOR[f].learn); P(f === 6 ? '電力全滿，<b>頂樓 7 樓</b>的按鈕亮了！' : `<b>${f + 1} 樓</b>的按鈕亮了！`); B(`去 ${f + 1} 樓`, () => travel(f + 1), true); B('回電梯', () => { shut(); greet(); });
+  }
+  const again = f => { P('這一層已經解開了。'); P(FLOOR[f].learn); if (fl < 7) B(`去 ${f + 1} 樓`, () => travel(f + 1), true); };
+  const PZ = [null,
+    () => { // 1 樓：平均。把行李移到別台推車
+      const ok = solved(1), bag = (ok ? [[9, 0], [6, 0], [8, 1], [7, 1], [10, 2], [5, 2]] : [[9, 0], [8, 0], [7, 0], [6, 1], [5, 2], [10, 2]]).map(([w, c2]) => ({ w, c: c2 })), COLR = { 9: '#d9743a', 8: '#4f7fe0', 7: '#4fae7c', 6: '#b468cc', 5: '#e8b83c', 10: '#c9434a' }; let sel = -1, end = ok, say; const sum = i => bag.filter(b => b.c === i).reduce((a, b) => a + b.w, 0);
+      const draw = () => { let s = '<rect width="640" height="430" rx="14" fill="#e8c890"/><rect y="330" width="640" height="100" rx="14" fill="#a8432f"/>'; for (let i = 0; i < 3; i++) { const x = 115 + i * 205; s += `<g data-c="${i}"><rect x="${x - 92}" y="20" width="184" height="390" rx="10" fill="${sel >= 0 && bag[sel].c !== i ? '#fff6dc66' : 'transparent'}" stroke="${sel >= 0 && bag[sel].c !== i ? '#c9302f' : 'none'}" stroke-width="4" stroke-dasharray="10 8"/><path d="M${x - 76} 60V318M${x + 76} 60V318M${x - 76} 60H${x + 76}" stroke="#c9964a" stroke-width="9" fill="none"/><rect x="${x - 84}" y="312" width="168" height="16" rx="5" fill="#7d5524"/><circle cx="${x - 56}" cy="342" r="14" fill="#3a200c"/><circle cx="${x + 56}" cy="342" r="14" fill="#3a200c"/><rect x="${x - 52}" y="364" width="104" height="42" rx="8" fill="#1b120c"/>${T(x, 386, sum(i) + ' 公斤', 22, end ? '#7dffce' : '#ffb347')}</g>`; let y = 310; bag.forEach((b, j) => { if (b.c !== i) return; const h = 30 + b.w * 4.4; y -= h + 3; s += `<g data-b="${j}"><rect x="${x - 58}" y="${y}" width="116" height="${h}" rx="9" fill="${COLR[b.w]}" stroke="${j === sel ? '#fff' : '#3a200c'}" stroke-width="${j === sel ? 6 : 4}"/><path d="M${x - 16} ${y}v-9h32v9" fill="none" stroke="#3a200c" stroke-width="5"/>${T(x, y + h / 2, b.w, 30, '#fff', 'stroke="#3a200c" stroke-width="5" paint-order="stroke"')}</g>`; }); } svg('0 0 640 430', s); if (end) return;
+        const put = i => { if (sel < 0 || bag[sel].c === i) return; if (sum(i) + bag[sel].w > 32) { bad(); say.textContent = '太重了，推車快被壓垮了！'; return; } bag[sel].c = i; bag.push(bag.splice(sel, 1)[0]); sel = -1; tone(260, .12); if ([0, 1, 2].every(k2 => sum(k2) === 15)) { end = true; draw(); return done(1); } draw(); };
+        stage.querySelectorAll('[data-b]').forEach(e => { e.style.cursor = 'pointer'; e.onclick = ev => { ev.stopPropagation(); const j = +e.dataset.b; if (sel >= 0 && bag[j].c !== bag[sel].c) return put(bag[j].c); sel = sel === j ? -1 : j; tone(480, .06); draw(); }; }); stage.querySelectorAll('[data-c]').forEach(e => { e.onclick = () => put(+e.dataset.c); }); };
+      show('1 樓　大廳'); draw(); if (ok) return again(1); say = P('機器人搖搖頭：「這樣不行，請照規定放。」', 'say'); P('點一件行李，再點另一台推車，就能搬過去。'); hints(say, ['規定？電梯裡好像貼著一張。', '每台推車要一樣重。先算算看，全部的行李一共幾公斤？', '一共 45 公斤，平分給 3 台推車，每台是幾公斤？']); },
+    () => { // 2 樓：折線圖
+      const ok = solved(2), ANS = [22, 30, 21], v = ok ? [...ANS] : [25, 25, 25]; let end = ok, mood = '', say; const TAG = [['10 時', ''], ['14 時', ''], ['降最多的那段時間', '結束的時候']];
+      const draw = () => { let s = '<rect width="660" height="430" rx="14" fill="#0f3a5c"/>'; for (let i = 0; i < 3; i++) { const x = 22 + i * 210, f = ['#ff9a4c', '#ffe27a', '#ff7fa8'][i]; s += `<rect x="${x}" y="20" width="196" height="250" rx="10" fill="#5a6478"/><rect x="${x + 8}" y="34" width="180" height="222" fill="${end ? '#3fb0d8' : '#2f7fb0'}"/><path d="M${x + 8} 38h180" stroke="#bfefff" stroke-width="7"/>`; for (let j = 0; j < 3; j++) { const a = x + 44 + j * 48, b = 96 + j * 56 % 130; s += `<g><ellipse cx="${a}" cy="${b}" rx="22" ry="13" fill="${f}"/><path d="M${a - 18} ${b}l-18-12v24z" fill="${f}"/><circle cx="${a + 11}" cy="${b - 3}" r="3.5" fill="#1b120c"/><path d="M${a + 8} ${b + (end ? 4 : 8)}q5 ${end ? 5 : -5} 9 0" stroke="#1b120c" stroke-width="2.5" fill="none"/></g>`; } s += `<rect x="${x + 6}" y="278" width="184" height="54" rx="8" fill="#fff0c4"/>` + (TAG[i][1] ? T(x + 98, 295, TAG[i][0], 20) + T(x + 98, 318, TAG[i][1], 20) : T(x + 98, 305, TAG[i][0], 28)); s += `<g data-i="${i}-"><rect x="${x + 4}" y="346" width="54" height="62" rx="10" fill="#c9562f" stroke="#1b0f08" stroke-width="4"/>${T(x + 31, 376, '－', 32, '#fff')}</g><rect x="${x + 62}" y="346" width="72" height="62" rx="8" fill="#1b120c"/>${T(x + 98, 378, v[i] + '°', 32, end ? '#7dffce' : '#ffb347')}<g data-i="${i}+"><rect x="${x + 138}" y="346" width="54" height="62" rx="10" fill="#c9562f" stroke="#1b0f08" stroke-width="4"/>${T(x + 165, 376, '＋', 32, '#fff')}</g>`; } svg('0 0 660 430', s); if (!end) each('[data-i]', d => { const i = +d[0]; v[i] = Math.max(15, Math.min(35, v[i] + (d[1] === '+' ? 1 : -1))); tone(300 + v[i] * 14, .06); draw(); }); };
+      show('2 樓　水族館'); draw(); if (ok) return again(2); say = P('三缸魚都沒有精神。每一缸都要調到對的水溫。', 'say'); P('水缸下面的牌子寫著時間，按 － 和 ＋ 調水溫。'); B('放水', () => { if (end) return; const n = v.filter((a, i) => a !== ANS[i]).length; if (!n) { end = true; draw(); return done(2); } bad(); say.textContent = `還有 ${n} 缸的魚不太舒服。`; }, true); hints(say, ['水溫的紀錄，貼在電梯裡。', '先找到時間，往上找到點，再往左看是幾度。', '「降最多」就是線往下掉得最陡的那一段。那一段結束在幾時？那時是幾度？']); },
+    () => { // 3 樓：扇形圓心角。拖動灑水器的邊
+      const ok = solved(3), F = [['#7f9cff', 60], ['#ff5f7a', 90], ['#ffd257', 120]], a = ok ? F.map(f => f[1]) : [30, 30, 30]; let end = ok, say, hold = -1; const CX = i => 118 + i * 212, CY = 200, RR = 88;
+      const draw = () => { let s = '<rect width="660" height="400" rx="14" fill="#5fa84a"/>'; for (let i = 0; i < 40; i++) s += `<rect x="${i * 97 % 650}" y="${i * 61 % 390}" width="5" height="8" fill="${i % 2 ? '#7cc25a' : '#4a8a3c'}"/>`; F.forEach(([col], i) => { const x = CX(i), r = a[i] * Math.PI / 180, ex = x + RR * Math.sin(r), ey = CY - RR * Math.cos(r); s += `<circle cx="${x}" cy="${CY}" r="${RR + 8}" fill="#8a6a42" stroke="#54391f" stroke-width="5"/><circle cx="${x}" cy="${CY}" r="${RR}" fill="#a8845a"/><path d="M${x} ${CY}V${CY - RR}A${RR} ${RR} 0 ${a[i] > 180 ? 1 : 0} 1 ${ex} ${ey}Z" fill="#7fd0f0" opacity=".85"/><path d="M${x} ${CY}V${CY - RR}" stroke="#fff" stroke-width="5"/><path d="M${x} ${CY}L${ex} ${ey}" stroke="#fff" stroke-width="5"/><circle cx="${x}" cy="${CY}" r="13" fill="#c9302f" stroke="#1b0f08" stroke-width="4"/><circle cx="${ex}" cy="${ey}" r="17" fill="#ffe27a" stroke="#1b0f08" stroke-width="4"/>` + flower(x, 62 - (end ? 6 : 0), end ? 36 : 22, col) + `<rect x="${x - 52}" y="318" width="104" height="52" rx="9" fill="#1b120c"/>` + T(x, 345, a[i] + ' 度', 27, end ? '#7dffce' : '#ffb347'); }); const v = svg('0 0 660 400', s); v.style.cursor = 'pointer'; };
+      const at = e => { const m = stage.firstChild.getScreenCTM().inverse(); return new DOMPoint(e.clientX, e.clientY).matrixTransform(m); }, turn = e => { const p = at(e); let d = Math.atan2(p.x - CX(hold), CY - p.y) * 180 / Math.PI; if (d < 0) d += 360; d = Math.max(10, Math.min(350, Math.round(d / 10) * 10)); if (Math.abs(d - a[hold]) > 180) return; if (d !== a[hold]) { a[hold] = d; tone(300 + d, .04); draw(); } };
+      show('3 樓　花園'); draw(); if (ok) return again(3); act.down = e => { if (end) return; const p = at(e); hold = [0, 1, 2].findIndex(i => Math.hypot(p.x - CX(i), p.y - CY) < RR + 34); if (hold >= 0) { try { stage.setPointerCapture(e.pointerId); } catch {} turn(e); } }; stage.onpointermove = e => { if (hold >= 0 && !end) turn(e); }; act.up = () => { hold = -1; };
+      say = P('花苞都還沒開。灑水的範圍要剛剛好，花才會開。', 'say'); P('拖著黃色圓點，調整灑水的角度。'); B('灑水', () => { if (end) return; const n = a.filter((d, i) => d !== F[i][1]).length; if (!n) { end = true; draw(); return done(3); } bad(); say.textContent = `有 ${3 - n} 朵花開了一下，又合起來了。要三朵一起開才行。`; }, true); hints(say, ['電梯裡有一張花園的海報。', '海報上的圓，被分成幾等份？一份是幾分之幾圓？', '一整圈是 360 度。分成 4 等份，一份是 360 ÷ 4 ＝ 90 度。']); },
+    () => { // 4 樓：三角形的邊長關係。兩根木條試著碰在一起
+      const ok = solved(4), U = 34, A = [150, 330], N = [3, 5, 7, 10, 13, 15], CL = { 3: '#b468cc', 5: '#4fae7c', 7: '#4f7fe0', 10: '#e8b83c', 13: '#d9743a', 15: '#c9434a' }; let L = ok ? 10 : 0, u = ok ? 1 : 0, end = ok, run = false, say; const B0 = [A[0] + 9 * U, A[1]];
+      const draw = () => { const can2 = L && L < 13 && L > 5, ca = can2 ? Math.acos((16 + 81 - L * L) / 72) : (L >= 13 ? Math.PI * .999 : 0), cb = can2 ? Math.acos((L * L + 81 - 16) / (18 * L)) : 0, ta = Math.PI * .62 + (ca - Math.PI * .62) * u, tb = Math.PI * .55 + (cb - Math.PI * .55) * u, a1 = [A[0] + 4 * U * Math.cos(ta), A[1] - 4 * U * Math.sin(ta)], b1 = [B0[0] - L * U * Math.cos(tb), B0[1] - L * U * Math.sin(tb)], bar = (p, q2, col, n, dy) => `<path d="M${p}L${q2}" stroke="#1b0f08" stroke-width="20" stroke-linecap="round"/><path d="M${p}L${q2}" stroke="${col}" stroke-width="12" stroke-linecap="round"/>` + `<circle cx="${(p[0] + q2[0]) / 2}" cy="${(p[1] + q2[1]) / 2 + dy}" r="17" fill="#fff0c4" stroke="#1b0f08" stroke-width="3"/>` + T((p[0] + q2[0]) / 2, (p[1] + q2[1]) / 2 + dy, n, 19);
+        let s = '<rect width="660" height="440" rx="14" fill="#4a3a5c"/>'; if (end) s += `<path d="M${A}L${a1}L${B0}Z" fill="#20304a"/><circle cx="${(A[0] + a1[0] + B0[0]) / 3}" cy="${(A[1] + a1[1] + B0[1]) / 3}" r="20" fill="#ffe27a"/>`; s += bar(A, B0, '#c9964a', 9, 0) + (L ? bar(B0, b1, CL[L], L, 0) : `<path d="M${B0}l-60-96" stroke="#fff" stroke-width="5" stroke-dasharray="10 10" opacity=".6"/>`) + bar(A, a1, '#c9964a', 4, 0); N.forEach((n, i) => { const x = 60 + i * 108; s += `<g data-i="${n}"><rect x="${x - 48}" y="376" width="96" height="54" rx="10" fill="${n === L ? '#fff6dc' : '#6a4a86'}" stroke="#1b0f08" stroke-width="4"/><rect x="${x - 40}" y="414" width="${n * 5.3}" height="8" rx="3" fill="${CL[n]}"/>${T(x, 395, n, 24, n === L ? '#3a200c' : '#fff')}</g>`; }); svg('-10 -30 680 470', s); if (!end && !run) each('[data-i]', n => { L = +n; u = 0; tone(300 + L * 20, .08); draw(); say.textContent = `裝上 ${L} 的木條，讓兩根碰碰看。`; }); };
+      show('4 樓　畫廊'); draw(); if (ok) return again(4); say = P('三角形的畫框少了一根木條。', 'say'); P('底邊是 9，左邊是 4。挑一根木條裝在右邊，再按「合起來」。');
+      B('合起來', () => { if (end || run) return; if (!L) { say.textContent = '先挑一根木條。'; return; } run = true; u = 0; const t0 = performance.now(); live = () => { u = Math.min(1, (performance.now() - t0) / 900); draw(); if (u < 1) return; live = null; run = false; if (L === 10) { end = true; draw(); return done(4); } bad(); draw(); say.textContent = L === 3 ? '兩根都倒平了，中間還有空隙，碰不到。' : L === 5 ? '剛好碰到，可是整個倒平了，變成一條線，不是三角形。' : L === 7 ? '合起來了！可是畫放不進去，好像不是這一根。' : L === 13 ? '這根和另外兩根加起來一樣長，也只能倒平。' : '這根太長了，另一邊怎麼樣都搆不到。'; }; }, true);
+      hints(say, ['先試試看，哪些木條能圍成三角形？', '能用的不只一根。電梯裡的鏡子，好像寫著什麼。', '鏡子裡的字左右相反：「要選能用的裡面，最長的那一根」。']); },
+    () => { // 5 樓：立體形體。面數在台子上，另一半線索在電梯裡
+      const ok = solved(5), KIND = { p3: ['p', 3], p4: ['p', 4], p5: ['p', 5], c4: ['c', 4], c5: ['c', 5], c6: ['c', 6] }, ANS = ['p3', 'c6', 'p4'], put = ok ? [...ANS] : [null, null, null]; let sel = null, end = ok, say;
+      const solid = (id, x, y, z, col) => { const [ty, n] = KIND[id], off = { 3: .35, 4: .5, 5: .25, 6: .2 }[n], V = i => { const v = off + i / n * Math.PI * 2; return [Math.cos(v) * 38, Math.sin(v) * 14]; }, pt = (p, dy) => `${(x + p[0] * z).toFixed(1)} ${(y + (p[1] + dy) * z).toFixed(1)}`, back = i => Math.sin(off + (i + .5) / n * Math.PI * 2) < (ty === 'c' ? -.18 : 0), H2 = ty === 'p' ? -62 : -78; let hid = '', vis = '', face = `M${Array.from({ length: n }, (_, i) => pt(V(i), 24)).join('L')}Z`; if (ty === 'p') face += `M${Array.from({ length: n }, (_, i) => pt(V(i), H2 + 24)).join('L')}Z`; for (let i = 0; i < n; i++) { const j = (i + 1) % n, e = `M${pt(V(i), 24)}L${pt(V(j), 24)}`; if (back(i)) hid += e; else { vis += e; face += ty === 'p' ? `M${pt(V(i), 24)}L${pt(V(j), 24)}L${pt(V(j), H2 + 24)}L${pt(V(i), H2 + 24)}Z` : `M${pt(V(i), 24)}L${pt(V(j), 24)}L${pt([0, 0], H2 + 24)}Z`; } const l = `M${pt(V(i), 24)}L${ty === 'p' ? pt(V(i), H2 + 24) : pt([0, 0], H2 + 24)}`; if (back(i) && back((i + n - 1) % n)) hid += l; else vis += l; if (ty === 'p') vis += `M${pt(V(i), H2 + 24)}L${pt(V(j), H2 + 24)}`; } return `<path d="${face}" fill="${col}" fill-opacity=".85"/><path d="${hid}" stroke="#1b0f08" stroke-width="2.2" stroke-dasharray="5 5" fill="none"/><path d="${vis}" stroke="#1b0f08" stroke-width="3.6" stroke-linejoin="round" fill="none"/>`; };
+      const BASE = [['#d9434a', '5 個面'], ['#e8b83c', '7 個面'], ['#4f7fe0', '6 個面']], TR = ['c4', 'p5', 'p3', 'c5', 'c6', 'p4'];
+      const draw = () => { let s = '<rect width="660" height="470" rx="14" fill="#1f3a3c"/>'; BASE.forEach(([col, tx], i) => { const x = 120 + i * 210; s += `<g data-i="s${i}"><rect x="${x - 84}" y="20" width="168" height="236" rx="10" fill="${sel ? '#ffffff22' : 'transparent'}"/><rect x="${x - 66}" y="162" width="132" height="86" fill="${col}" stroke="#1b0f08" stroke-width="4"/><rect x="${x - 76}" y="150" width="152" height="16" rx="4" fill="#f6dc95" stroke="#1b0f08" stroke-width="3"/><rect x="${x - 54}" y="182" width="108" height="46" rx="6" fill="#fff0c4"/>${T(x, 206, tx, 25)}${put[i] ? solid(put[i], x, 112, 1.15, end ? '#fff6dc' : '#d8e8e4') : T(x, 100, '？', 44, '#ffffff88')}</g>`; }); s += '<rect x="14" y="276" width="632" height="180" rx="10" fill="#7a5a34" stroke="#1b0f08" stroke-width="4"/>'; TR.forEach((id, i) => { const x = 68 + i * 105, used = put.includes(id); s += `<g data-i="t${id}" opacity="${used ? .25 : 1}"><rect x="${x - 48}" y="286" width="96" height="160" rx="8" fill="${sel === id ? '#fff0c4' : '#54391f'}"/>${solid(id, x, 392, .98, ['#6fd8ff', '#ff9a4c', '#c58bff', '#7dffce', '#ffe27a', '#ff9ab8'][i])}</g>`; }); svg('0 0 660 470', s); if (!end) each('[data-i]', d => { if (d[0] === 't') { const id = d.slice(1); if (put.includes(id)) return; sel = sel === id ? null : id; tone(480, .06); } else { const i = +d[1]; if (sel) { put[i] = sel; sel = null; tone(260, .1); } else if (put[i]) { put[i] = null; tone(200, .08); } } draw(); }); };
+      show('5 樓　收藏室'); draw(); if (ok) return again(5); say = P('台子上的字只寫了一半，每個台子要放哪一個形體？', 'say'); P('點一個形體，再點台子。點台子上的形體可以拿下來。虛線是藏在後面的邊。'); B('檢查', () => { if (end) return; if (put.includes(null)) { say.textContent = '還有台子是空的。'; return; } const n = put.filter((p, i) => p !== ANS[i]).length; if (!n) { end = true; draw(); return done(5); } bad(); say.textContent = `有 ${n} 個台子沒有發光。`; }, true); hints(say, ['有兩個形體都是 5 個面。只看台子分不出來，另一半線索在哪裡？', '電梯裡有一張收藏室的便條。', '角柱的底面和頂面一樣大，角錐的頂端只有一個點。慢慢數它的邊和頂點。']); },
+    () => { // 6 樓：異分母分數加減。補滿電力
+      const ok = solved(6), C6 = [[1, 2, 6], [1, 3, 4], [1, 6, 2], [1, 12, 1], [5, 12, 5]], put = ok ? [0, 2, 3] : [null, null, null]; let lv = ok ? 12 : 3, end = ok, run = false, say; const fr = (x, y, [a, b], z, col) => T(x, y - z * .62, a, z, col) + `<path d="M${x - z * .7} ${y}H${x + z * .7}" stroke="${col}" stroke-width="${z * .12}"/>` + T(x, y + z * .68, b, z, col), HC = ['#ff9a4c', '#6fd8ff', '#c58bff', '#ffe27a', '#ff7fa8'], tot = () => 3 + put.reduce((a, i) => a + (i === null ? 0 : C6[i][2]), 0);
+      const draw = (cover = !end && !run) => { let s = '<rect width="660" height="440" rx="14" fill="#2a2f3c"/><rect x="470" y="22" width="150" height="396" rx="16" fill="#5a6478" stroke="#1b0f08" stroke-width="5"/><rect x="494" y="46" width="102" height="348" rx="6" fill="#10141c"/>'; const px = v => v * 29; if (!cover) { s += `<rect x="498" y="${390 - px(Math.min(12, lv))}" width="94" height="${px(Math.min(12, lv))}" fill="${lv > 12.01 ? '#e5533d' : '#7dffce'}"/>`; } else s += T(545, 214, '？', 60, '#e5533d') + T(545, 270, '現在有', 17, '#8f9cb0') + T(545, 292, '多少電？', 17, '#8f9cb0'); s += '<path d="M488 46H602" stroke="#ffe27a" stroke-width="5"/>' + T(446, 48, '滿', 22, '#ffe27a'); for (let i = 0; i < 3; i++) { const y = 74 + i * 104, id = put[i]; s += `<g data-i="s${i}"><rect x="286" y="${y - 40}" width="122" height="86" rx="10" fill="${id === null ? '#1b2028' : HC[id]}" stroke="${id === null ? '#8f9cb0' : '#1b0f08'}" stroke-width="4" ${id === null ? 'stroke-dasharray="9 8"' : ''}/>${id === null ? '' : fr(347, y + 3, C6[id], 28, '#1b0f08')}</g><path d="M410 ${y + 3}H470" stroke="${run || end ? '#ffe27a' : '#c9562f'}" stroke-width="8"/>`; } s += '<rect x="20" y="22" width="236" height="396" rx="12" fill="#3a4252"/>'; C6.forEach((f, i) => { const x = 82 + i % 2 * 112, y = 86 + (i >> 1) * 128, used = put.includes(i); s += `<g data-i="t${i}" opacity="${used ? .22 : 1}"><rect x="${x - 45}" y="${y - 52}" width="90" height="112" rx="10" fill="${HC[i]}" stroke="#1b0f08" stroke-width="4"/><rect x="${x - 16}" y="${y - 62}" width="32" height="12" fill="#cfd6e4" stroke="#1b0f08" stroke-width="3"/>${fr(x, y + 5, f, 30, '#1b0f08')}</g>`; }); svg('0 0 660 440', s); if (!end && !run) each('[data-i]', d => { const i = +d.slice(1); if (d[0] === 't') { if (put.includes(i)) return; const e = put.indexOf(null); if (e < 0) { say.textContent = '三個插槽都滿了。點一下就能拿下來。'; return; } put[e] = i; tone(420, .08); } else if (put[i] !== null) { put[i] = null; tone(240, .08); } draw(); }); };
+      const gcd = (a, b) => b ? gcd(b, a % b) : a, name = n => { const g = gcd(n, 12); return `${n / g}/${12 / g}`; };
+      show('6 樓　機房'); draw(); if (ok) return again(6); say = P('大電池要剛好充滿，多一點少一點都不行。', 'say'); P('點電池，把它們裝進插槽，再按「充電」。插槽可以留空的。'); B('充電', () => { if (end || run) return; if (put.every(p => p === null)) { say.textContent = '先裝上電池。'; return; } run = true; const to = tot(), t0 = performance.now(); live = () => { const u = Math.min(1, (performance.now() - t0) / 1300); lv = 3 + (Math.min(13, to) - 3) * u; draw(false); if (u < 1) return; live = null; run = false; if (to === 12) { lv = 12; end = true; draw(); return done(6); } bad(); say.textContent = to > 12 ? '太多了！電滿出來，全部跳掉了。' : `還差 ${name(12 - to)} 才會滿。`; setTimeout(() => { if (!end && !run && !view.hidden && stage.firstChild) { lv = 3; draw(); } }, 1500); }; }, true); hints(say, ['大電池裡本來有多少電？電梯裡有一個電力表。', '電力表分成 4 格，亮 1 格就是 1/4。還要幾分之幾才會滿？', '還要 3/4，也就是 9/12。把每顆電池都換成十二分之幾，再加加看。']); },
+    () => { // 頂樓
+      if (!(memo & TOPBIT)) keep(TOPBIT); catSave.win(6, 0, 0); show('7 樓　星空頂樓', true); tune([523, 659, 784, 1047, 1319]); const [e, g] = canvas(120, 130); e.className = 'pic'; stage.append(e); const own = c; live = t => { const o = c; c = g; VIEWS[7](0, -8, t); c = o; }; P('<b>到頂樓了！</b>'); P('電梯門一打開，滿天都是星星。小黑貓趴在電梯口，看得捨不得離開。'); B('回主畫面', () => { shut(); leaveTo(MENU); }, true); B('再看看電梯', () => { shut(); greet(); }); }
+  ];
+  Object.assign(PLAY, { panel: panelView, door: () => { if (dr > .5) PZ[fl](); }, rule: clue.rule, chart: clue.chart, garden: clue.garden, mirror: clue.mirror, card: clue.card, phone: clue.phone, power: clue.power });
+
+  const SCENES = { room: { W, start: START, say: () => (catSave.name ? catSave.name + '，' : '') + HELLO, things: THINGS.map(a => [a[0], a[1], a[2], a[3], a[4], INFO[a[0]][0], a[5], a[6]]), build } };
+  const S = () => SCENES[scene], TH = () => S().things;
+  function setScene(n) { scene = n; vw = 0; $('room').querySelector('.top').textContent = S().say(); btn.forEach(b => b.remove()); art = TH().map(a => { const [e, g] = canvas(a[2], a[3]); a[6](g, a[2], a[3]); return e; });
+    btn = TH().map((a, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'spot'; b.tabIndex = -1; b.setAttribute('aria-label', a[5]); b.innerHTML = `<span class="tag">${a[5]}<small>${'再點一次，靠近看'}</small></span>`; roomEl.append(b);
+      b.onpointerdown = e => { e.stopPropagation(); e.preventDefault(); if (busy) return; if (b.classList.contains('near')) return enter(a[0]); const m = a[1] + a[2] / 2; want = i; go(m - (me.x < m ? 1 : -1) * (a[2] / 2 + 16), a[4] < -30 && !WALK ? a[3] / 2 - a[4] - 18 : floorY(-a[4] - 6)); }; return b; });
+    [me.x, me.y] = S().start; dest = { x: me.x, y: me.y }; me.dir = 1; cam = 0; want = -1; fade = 1; }
+  const me = { x: 92, y: 40, dir: 1, gait: 0, air: 0, vy: 0 }; let dest = { x: 92, y: 40 }, cam = 0, keys = {}, pressing = false, near = -1, want = -1, busy = false, fade = 1;
+  const floorY = y => Math.max(-34, Math.min(-4, y)), go = (x, y) => { dest = { x: Math.max(24, Math.min(S().W - 24, x)), y: y < 4 ? floorY(y) : WALK ? -14 : Math.min(FB - 62, y) }; };
+  const jump = () => { if (WALK && !busy && !me.air) { me.vy = 215; me.air = .1; tone(420, .12, 'sine', [[1, 640]]); } };
+  function step(dt) { const dx = dest.x - me.x, dy = dest.y - me.y, d = Math.hypot(dx, dy); if (d <= 1.5) return false; const fly = me.y > 1 || dest.y > 1, pace = fly ? (72 + 74 * Math.max(0, Math.sin(me.gait))) * Math.min(1, .35 + d / 60) : 90, s = Math.min(d, pace * dt); me.pitch = Math.atan2(dy, Math.abs(dx) + 14); me.x += dx / d * s; me.y += dy / d * s; if (Math.abs(dx) > 2) me.dir = Math.sign(dx); me.gait += fly ? dt * 6 : s * .24; return true; }
+  function leaveTo(url) { busy = true; $('cover') || document.body.insertAdjacentHTML('afterbegin', '<div id="cover" class="off"></div>'); requestAnimationFrame(() => requestAnimationFrame(() => $('cover').classList.remove('off'))); setTimeout(() => { location.href = url + '#' + catSave.tail(); }, 520); }
+
+  function enter(id) { dest = { x: me.x, y: me.y }; keys = {}; tone(620, .12); look(id); }
+  // —— 靠近看：共用視窗 ——
+  let act = {}, live = null;
+  let openAt = 0; // 剛打開視窗時，忽略同一次觸碰留下的點擊，免得誤按到新按鈕
+  view.addEventListener('click', e => { if (performance.now() - openAt < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
+  function show(title, solo) { if (view.hidden) openAt = performance.now(); view.hidden = false; view.scrollTop = 0; view.classList.toggle('solo', !!solo); view.querySelector('h2').textContent = title; stage.replaceChildren(); side.replaceChildren(); act = {}; live = null; view.querySelector('.exit').focus({ preventScroll: true }); }
+  function shut() { view.hidden = true; act = {}; live = null; }
+  view.querySelector('.exit').onclick = shut;
+  const P = (t, cls) => { const p = document.createElement('p'); p.innerHTML = t; if (cls) p.className = cls; side.append(p); return p; };
+  const B = (t, fn, m, to = side) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'b' + (m ? ' m' : ''); b.innerHTML = t; b.onclick = fn; to.append(b); return b; };
+  const hints = (say, list) => { let i = 0; B('提示', () => { const h = list[Math.min(i++, list.length - 1)]; say.textContent = typeof h === 'function' ? h() : h; }); };
+  const svg = (vb, inner = '') => { stage.innerHTML = `<svg viewBox="${vb}">${inner}</svg>`; return stage.firstChild; };
+  const bad = () => tone(170, .3, 'sawtooth');
+
+
+  function look(id) { // 靠近看：放大的圖和一句話
+    const [name, text] = INFO[id], i = THINGS.findIndex(a => a[0] === id), [, , w, h, , , anim] = THINGS[i]; stage.onpointermove = null; if (PLAY[id]) return PLAY[id](stage, side); show(name);
+    const m = 16, [e, g] = canvas(w + m * 2, h + m * 2); e.className = 'pic'; e.style.aspectRatio = `${w + m * 2}/${h + m * 2}`; stage.append(e);
+    live = t => { const own = c; c = g; g.clearRect(0, 0, e.width, e.height); g.drawImage(art[i], m, m); if (anim) anim(m, m, t); c = own; };
+    P(text); const go = GO[id], ok = go && (!go[2] || catSave.record().u >= go[2] || catSave.name.normalize('NFKC').trim().toLowerCase() === TEACHER.toLowerCase()); // go[2]＝要開到第幾章才能過去
+    if (go && !ok) P('現在還過不去。'); if (ok) B(GO[id][0], () => { shut(); leaveTo(GO[id][1]); }, true);
+  }
+  stage.addEventListener('pointerdown', e => { if (act.down) act.down(e); }); addEventListener('pointerup', e => { if (act.up) act.up(e); });
+  // —— 操作 ——
+  const home = roomEl.querySelector('.home'); home.onpointerdown = e => e.stopPropagation(); home.onclick = () => leaveTo(MENU);
+  const aim = e => { want = -1; if (!busy) go(e.clientX / k + cam, FB - e.clientY / k); }; roomEl.onpointerdown = e => { pressing = true; roomEl.setPointerCapture(e.pointerId); aim(e); if (FB - e.clientY / k > 56) jump(); }; roomEl.onpointermove = e => { if (pressing) aim(e); }; roomEl.onpointerup = roomEl.onpointercancel = () => { pressing = false; };
+  addEventListener('keydown', e => { const d = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'].indexOf(e.key); if (!view.hidden) { if (e.key === 'Escape') shut(); else if (d >= 0 && act.key) { e.preventDefault(); act.key(d); } return; } if (busy) return; if (d >= 0) { keys[e.key] = 1; e.preventDefault(); } else if (e.key === 'Enter' && near >= 0) { e.preventDefault(); enter(TH()[near][0]); } });
+  addEventListener('keyup', e => { delete keys[e.key]; }); addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+  function size() { const nk = Math.min(innerHeight / 290, innerWidth / 250), w = Math.ceil(innerWidth / nk), h = Math.ceil(innerHeight / nk); if (Math.min(w, S().W) !== vw || h !== vh) { vw = cv.width = Math.min(w, S().W); vh = cv.height = h; FB = vh - (vh > vw ? 118 : 88); let g; [room, g] = canvas(S().W, vh); S().build(g, S().W); TH().forEach(([, x, w2, , dz]) => { if (dz < -30) return; g.globalAlpha = .35; el(g, x + w2 / 2, FB + dz - 1, w2 / 2 + 5, 4, '#0a0510'); g.globalAlpha = 1; }); } k = nk; }
+
+  // 黑貓：先畫在小畫布上再整隻傾斜。原點＝身體中心，腳底在 +14，面向右
+  const [kit, kq] = canvas(110, 96), [skull, hq] = canvas(64, 56);
+  let q = kq; // 身體與頭分開畫，游泳時頭才能保持抬著
+  const FUR = '#15121d', FAR = '#322c48', RIM = '#4d4d78';
+  function limb(hx, hy, px, py, col) { // 一條腿：從髖部畫到腳掌
+    const n = Math.max(4, Math.ceil(Math.hypot(px - hx, py - hy)));
+    for (let i = 0; i <= n; i++) R(q, Math.round(hx + (px - hx) * i / n) - 2, Math.round(hy + (py - hy) * i / n) - 1, 4, 3, col);
+    el(q, Math.round(px) + 1, Math.round(py), 3, 2, col); R(q, Math.round(px), Math.round(py) + 2, 4, 1, RIM);
+  }
+  const ear = (ex, y, lean, col) => { for (let i = 0; i < 9; i++) { const w = i + 1, l = ex - (w >> 1) + Math.round(lean * (8 - i) * .35); R(q, l, y + i, w, 1, col); if (col === FUR && i > 3 && w > 4) R(q, l + 2, y + i, w - 4, 1, '#8a4f6a'); } R(q, ex + Math.round(lean * 3), y - 1, 1, 1, RIM); };
+  const eye = (x, y, shut, narrow) => { if (shut) return R(q, x - 2, y, 5, 1, '#c9b850'); el(q, x, y, narrow ? 1 : 2, 2, '#f2dc58'); R(q, x - (narrow ? 0 : 1), y - 1, narrow ? 2 : 3, 3, '#0b0a12'); R(q, x, y - 1, 1, 1, '#fff'); };
+  function head(hx, hy, turn, t) { // turn 0 正面、1 微側、2 側面
+    const shut = (t % 4.3) < .13;
+    R(q, hx - 6, hy + 9, 12, 2, '#d8566a'); el(q, hx + 1 + turn * 2, hy + 12, 2, 2, '#f6d478'); // 項圈鈴鐺
+    if (turn === 2) ear(hx + 3, hy - 13, .6, FAR); else ear(hx + 7 - turn, hy - 13, 1, FUR);
+    ear(hx - 6 + turn, hy - 13, turn === 2 ? -.6 : -1, FUR);
+    el(q, hx, hy, 12, 10, RIM); el(q, hx, hy + 1, 11, 9, FUR);
+    let nx, ny = hy + 4;
+    if (turn === 0) { el(q, hx, hy + 5, 8, 4, FUR); eye(hx - 4, hy + 1, shut); eye(hx + 5, hy + 1, shut); nx = hx; }
+    else if (turn === 1) { el(q, hx + 6, hy + 5, 7, 4, FUR); eye(hx + 1, hy + 1, shut); eye(hx + 9, hy + 1, shut, true); nx = hx + 7; }
+    else { el(q, hx + 10, hy + 5, 5, 4, RIM); el(q, hx + 9, hy + 5, 5, 4, FUR); eye(hx + 5, hy, shut); nx = hx + 13; ny = hy + 3; }
+    R(q, nx, ny, 2, 2, '#e88aa0'); R(q, nx - 1, ny + 3, 1, 1, RIM); if (turn < 2) R(q, nx + 2, ny + 3, 1, 1, RIM);
+    q.globalAlpha = .5; if (turn < 2) { R(q, nx - 11, ny, 5, 1, '#cfd8ee'); R(q, nx - 10, ny + 2, 4, 1, '#cfd8ee'); R(q, nx + 7, ny, 5, 1, '#cfd8ee'); R(q, nx + 7, ny + 2, 4, 1, '#cfd8ee'); } else { R(q, nx - 10, ny + 1, 7, 1, '#cfd8ee'); R(q, nx - 9, ny + 3, 6, 1, '#cfd8ee'); } q.globalAlpha = 1; // 鬍鬚
+    hat(hx, hy, turn, t);
+  }
+  // 沿著幾個點畫出由粗到細的肢體
+  function tube(pts, r0, r1, col) {
+    const seg = pts.length - 1;
+    for (let k = 0; k < seg; k++) { const [ax, ay] = pts[k], [bx, by] = pts[k + 1], n = Math.ceil(Math.hypot(bx - ax, by - ay));
+      for (let i = 0; i <= n; i++) { const u = (k + i / n) / seg, r = Math.round(r0 + (r1 - r0) * u); el(q, Math.round(ax + (bx - ax) * i / n), Math.round(ay + (by - ay) * i / n), r, r, col); } }
+  }
+  // 在一圈關鍵姿勢之間平順地內插（u：0～1 循環）
+  function cycle(keys, u) {
+    const n = keys.length, f = ((u % 1) + 1) % 1 * n, i = f | 0, v = f - i;
+    return keys[i].map((_, j) => { const p0 = keys[(i + n - 1) % n][j], p1 = keys[i][j], p2 = keys[(i + 1) % n][j], p3 = keys[(i + 2) % n][j]; return .5 * (2 * p1 + (p2 - p0) * v + (2 * p0 - 5 * p1 + 4 * p2 - p3) * v * v + (3 * p1 - p0 - 3 * p2 + p3) * v * v * v); });
+  }
+  // [肘 x, 肘 y, 掌 x, 掌 y]：往前伸 → 往下抓水 → 往後推 → 收回胸前
+  const FORE = [[17, 8, 27, 10], [15, 12, 20, 18], [7, 11, 5, 16], [9, 11, 15, 11]];
+  // [膝 x, 膝 y, 掌 x, 掌 y]：收腿 → 蹬出 → 伸直滑行 → 彎回
+  const HIND = [[-6, 12, -15, 14], [-17, 10, -26, 12], [-21, 5, -33, 3], [-14, 8, -23, 13]];
+  function swimBody(t, ph) {
+    const u = ph / (Math.PI * 2), wave = k => Math.sin(ph - k) * 1.6;
+    for (let i = 0; i < 26; i++) { const v = i / 25; el(q, Math.round(-14 - i * 1.05), Math.round(wave(2 + v * 4) * (1 + v * 2.2) - v * 4), 2, i < 18 ? 2 : 1, FUR); R(q, Math.round(-15 - i * 1.05), Math.round(wave(2 + v * 4) * (1 + v * 2.2) - v * 4) - 3, 2, 1, RIM); }
+    const legs = far => {
+      const col = far ? FAR : FUR, o = far ? .5 : 0, dx = far ? 3 : 0, dy = far ? -2 : 0;
+      const [kx, ky, px, py] = cycle(HIND, u + o), [ex, ey, fx, fy] = cycle(FORE, u + o + .25);
+      tube([[-11 + dx, 2 + dy], [kx + dx, ky + dy], [px + dx, py + dy]], 4, 2, col); el(q, Math.round(px + dx - 1), Math.round(py + dy), 2, 2, col); R(q, px + dx - 3, py + dy + 1, 3, 1, RIM);
+      tube([[7 + dx, 3 + dy], [ex + dx, ey + dy], [fx + dx, fy + dy]], 3, 2, col); el(q, Math.round(fx + dx + 1), Math.round(fy + dy), 3, 2, col); R(q, fx + dx, fy + dy + 2, 4, 1, RIM);
+    };
+    legs(true);
+    const spine = [[-12, 2 + wave(1.8)], [-4, 1 + wave(1.1)], [4, 0 + wave(.5)], [11, -1 + wave(0)]];
+    spine.forEach(([x, y], i) => el(q, x, Math.round(y) - 1, [8, 7, 8, 7][i], [7, 6, 7, 7][i], RIM));
+    spine.forEach(([x, y], i) => el(q, x, Math.round(y), [8, 7, 8, 7][i], [6, 5, 7, 6][i], FUR));
+    legs(false);
+    const ty = Math.round(wave(.8));
+    R(q, -9, -10 + ty, 12, 6, '#d9a93c'); R(q, -8, -10 + ty, 10, 2, '#f6d478'); R(q, 3, -8 + ty, 2, 3, '#475064'); R(q, -5, -4 + ty, 2, 9, '#5a3d2c');
+  }
+  function cat(x, y, d, t, mode, ph, turn, tilt) { // mode：walk／stand／swim／float
+    q = kq; q.clearRect(0, 0, 110, 96); q.save(); q.translate(52, 52);
+    const float = mode === 'float';
+    let hx = 11, hy = -11; // 頭相對身體中心
+    if (mode === 'swim') { swimBody(t, ph); hx = 16; hy = -10 + Math.sin(ph - .2) * 1.2; }
+    else {
+      for (let i = 0; i < 24; i++) { const u = i / 23, tx = -13 - Math.sin(u * 2.4) * 8 + Math.sin(t * 2.2 + u * 3) * u * (float ? 5 : 3), ty = -1 - u * 20; el(q, Math.round(tx), Math.round(ty), 2, 2, FUR); R(q, Math.round(tx) - 1, Math.round(ty) - 3, 2, 1, RIM); }
+      const legs = far => {
+        const col = far ? FAR : FUR, o = far ? Math.PI : 0, dx = far ? 5 : 0, bx = -11 + dx, fx = 6 + dx;
+        if (float) { const k = Math.sin(t * 1.8 + o) * 2; limb(bx, 4, bx - 9 + k, 11 + k, col); limb(fx, 4, fx + 9 - k, 10 - k, col); }
+        else [[bx, o], [fx, o + Math.PI]].forEach(([lx, p]) => { const w = mode === 'walk' ? Math.sin(ph + p) * 4 : 0, lift = mode === 'walk' ? Math.max(0, Math.cos(ph + p)) * 3 : 0; limb(lx, 4, lx + w, 13 - lift, col); });
+      };
+      legs(true); el(q, -1, 1, 15, 8, RIM); el(q, -1, 2, 14, 7, FUR); el(q, -10, 2, 6, 7, FUR); el(q, 8, 1, 6, 7, FUR); legs(false);
+      R(q, -10, -10, 11, 6, '#d9a93c'); R(q, -9, -10, 9, 2, '#f6d478'); R(q, 1, -8, 2, 3, '#475064'); R(q, -6, -4, 2, 8, '#5a3d2c');
+      hy += mode === 'walk' ? -Math.abs(Math.sin(ph)) : Math.sin(t * 2) * .7;
+    }
+    q.restore();
+    q = hq; q.clearRect(0, 0, 64, 56); head(30, 26, turn, t); q = kq;
+    // 頭接在脖子上，傾斜角度只有身體的三分之一
+    const co = Math.cos(-tilt), si = Math.sin(-tilt), ax = hx * co - hy * si, ay = hx * si + hy * co;
+    c.save(); c.imageSmoothingEnabled = false; c.translate(Math.round(x), Math.round(y - 18)); c.scale(d * 1.3, 1.3);
+    c.save(); c.rotate(-tilt); c.drawImage(kit, -52, -52); c.restore();
+    c.translate(Math.round(ax), Math.round(ay)); c.rotate(-tilt * .32); c.drawImage(skull, -30, -26); c.restore();
+  }
+
+  const pose = { turn: 0, tilt: 0 }; let last = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame); const t = now / 1000; if (live) live(t); if (!view.hidden) { last = now; return; }
+    size(); c.imageSmoothingEnabled = false; const dt = Math.min(.05, (now - last) / 1000); last = now; const W = S().W;
+    const kx = (keys.ArrowRight || 0) - (keys.ArrowLeft || 0), ky = (keys.ArrowUp || 0) - (keys.ArrowDown || 0); if (kx || ky) want = -1; if (kx || ky) go(me.x + kx * 24, me.y + ky * 24 + (ky > 0 && me.y < 4 ? 14 : 0));
+    if (ky > 0) jump(); if (me.air) { me.air += me.vy * dt; me.vy -= 620 * dt; if (me.air <= 0) me.air = 0; }
+    const moving = !busy && step(dt); cam += ((vw > W ? (W - vw) / 2 : Math.max(0, Math.min(W - vw, me.x - vw / 2))) - cam) * Math.min(1, dt * 4); const cx = Math.round(cam);
+    backdrop(cx, t);
+    c.drawImage(room, -cx, 0); near = -1; let best = 30; if (!busy) TH().forEach(([, x, w, h, dz], i) => { const d = Math.hypot(Math.max(0, Math.abs(me.x - x - w / 2) - w / 2), WALK ? 0 : Math.max(0, Math.abs(me.y + 18 - (h / 2 - dz)) - h / 2)); if (i === want && d < 30) { best = -1; near = i; } else if (d < best) { best = d; near = i; } }); // 點過的東西優先
+    const draw = lit => TH().forEach(([id, x, w, h, dz, , , anim], i) => { const sx = x - cx, sy = FB + dz - h, glowing = dark && (id[0] === 'p' || id === 'cap'); if (lit !== glowing) return; if (i === near) { const g = c.createRadialGradient(sx + w / 2, sy + h / 2, 4, sx + w / 2, sy + h / 2, Math.max(w, h) * .9); g.addColorStop(0, dark ? '#7dffce33' : '#ffe2a077'); g.addColorStop(1, '#ffe2a000'); c.fillStyle = g; const z = Math.max(w, h) * .9; c.fillRect(sx + w / 2 - z, sy + h / 2 - z, z * 2, z * 2); } if (sx < vw && sx + w > 0) { c.drawImage(art[i], sx, sy); if (anim) anim(sx, sy, t); } });
+    draw(false);
+    const fly = me.y > 1, mode = fly ? (moving ? 'swim' : 'float') : moving ? 'walk' : 'stand'; const puss = () => { if (!fly) { c.globalAlpha = .35; el(c, Math.round(me.x - cx), Math.round(FB - me.y), 22, 3, '#0a0510'); c.globalAlpha = 1; } let turn = mode === 'swim' ? 2 : mode === 'walk' ? 1 : 0; if (!moving && near >= 0) { const o = TH()[near][1] + TH()[near][2] / 2 - me.x; if (Math.abs(o) > 12) { me.dir = Math.sign(o); turn = 1; } } pose.turn += (turn - pose.turn) * Math.min(1, dt * 12); pose.tilt += ((mode === 'swim' ? Math.max(-.32, Math.min(.32, (me.pitch || 0) * .45)) : mode === 'float' ? .16 + Math.sin(t * 1.3) * .1 : 0) - pose.tilt) * Math.min(1, dt * 7); cat(me.x - cx, FB - me.y - me.air + (mode === 'float' ? Math.sin(t * 2) * 2.5 : 0), me.dir, t, mode, me.gait, Math.round(pose.turn), pose.tilt); };
+    if (scene === 'hall' && dark) { c.globalAlpha = .84; R(c, 0, 0, vw, vh, '#060816'); c.globalAlpha = 1; draw(true); }
+    puss(); foreground(cx, t);
+    TH().forEach(([, x, w, h, dz], i) => { const b = btn[i], sx = x - cx, sy = FB + dz - h; b.style.cssText = `width:${w * k}px;height:${h * k}px;transform:translate(${sx * k}px,${sy * k}px)`; b.classList.toggle('near', i === near); if (i === near) { const tag = b.firstChild, half = tag.offsetWidth / 2, m = (sx + w / 2) * k; tag.style.marginBottom = Math.min(0, sy * k - 12 - tag.offsetHeight) - (i ? 0 : tag.offsetHeight + 22) + 'px'; tag.style.marginLeft = Math.max(half + 6, Math.min(innerWidth - half - 6, m)) - m + 'px'; } });
+    if (fade > 0) { c.globalAlpha = fade; R(c, 0, 0, vw, vh, '#efe4ff'); c.globalAlpha = 1; fade -= dt * 1.6; }
+  }
+
+  setScene('room'); requestAnimationFrame(frame);
+  requestAnimationFrame(() => requestAnimationFrame(() => { $('boot').remove(); $('cover').classList.add('off'); }));
+})();
+</script>
+</body>
+</html>
