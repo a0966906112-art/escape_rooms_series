@@ -91,10 +91,10 @@ body input:not([readonly]):not([type=range]){-webkit-user-select:text;user-selec
 /* ===== 玩家存檔（三個檔案共用同一段）=====
    進度存在這台裝置的瀏覽器裡，換頁時也會跟著網址的 # 一起帶過去 */
 window.catSave = (() => {
-  const KEY = 'cat_escape_save', LAST = 5; let ok = false, came = false; // LAST＝最後一章
+  const KEY = 'cat_escape_save', LAST = 6; let ok = false, came = false; // LAST＝最後一章
   const clean = s => Array.from(String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim()).slice(0, 12).join('');
   const num = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v) || 0));
-  const tidy = r => ({ u: num(r && r.u, 1, LAST), t: num(r && r.t, 0, 359999), c: num(r && r.c, 0, 3), g: num(r && r.g, 0, 4095) }); // u＝開到第幾章 t＝最快秒數 c＝最多金幣 g＝第二章亮的燈（16＝門已打開、32＝走廊的門、64＝回到家、128～1024＝密室的晶石、2048＝密室的門）
+  const tidy = r => ({ u: num(r && r.u, 1, LAST), t: num(r && r.t, 0, 359999), c: num(r && r.c, 0, 3), g: num(r && r.g, 0, 16777215) }); // u＝開到第幾章 t＝最快秒數 c＝最多金幣 g＝第二章亮的燈（16＝門已打開、32＝走廊的門、64＝回到家、128～1024＝密室的晶石、2048＝密室的門）
   let db = { last: '', players: {} };
   function read() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d.players === 'object' && d.players) db = { last: clean(d.last), players: d.players }; } catch {} }
   function write() { try { localStorage.setItem(KEY, JSON.stringify(db)); ok = true; } catch {} }
@@ -114,6 +114,28 @@ window.catSave = (() => {
   };
 })();
 </script>
+<!-- ===== 開發中視窗：宇宙篇做好後，把這一段（到「開發中視窗結束」為止）刪掉就恢復 ===== -->
+<style>
+#wip{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:20px;touch-action:none}
+#wip::before{content:"";position:absolute;inset:0;background:#0a0618b8;animation:wipin .6s 1.3s both}
+#wip div{position:relative;width:min(460px,100%);text-align:center;color:#fff3d6;background:#2a1a3a;border:5px solid #d9a94a;outline:4px solid #120a1c;border-radius:20px;padding:26px 24px 24px;box-shadow:0 18px 40px #000b;animation:wipin .5s 1.5s both;font-family:var(--read,"PingFang TC","Noto Sans TC",sans-serif)}
+#wip b{display:block;font-size:34px;color:#ffe27a;margin:4px 0 10px}#wip p{margin:0 0 20px;font-size:20px;font-weight:700;line-height:1.7}#wip span{font-size:46px;line-height:1.2}
+#wip button{font:800 21px var(--read,sans-serif);color:#fff6dc;background:linear-gradient(#ee6a43,#a92f19);border:3px solid #120a1c;border-radius:14px;padding:13px 30px;min-height:54px;cursor:pointer;box-shadow:inset 0 0 0 2px #f0c46a,0 4px 0 #08040e}
+@keyframes wipin{from{opacity:0;transform:translateY(12px)}}
+</style>
+<script>
+(() => {
+  const TEACHER = 'Han'; // 輸入這個名字的人不會看到開發中
+  if (catSave.name.normalize('NFKC').trim().toLowerCase() === TEACHER.toLowerCase()) return;
+  const e = document.createElement('div'); e.id = 'wip'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true');
+  e.innerHTML = '<div><span>🚧</span><b>開發中</b><p>黑洞的另一頭還在施工。<br>小黑貓先回去休息，下次再來探險！</p><button type="button">回主畫面</button></div>'; document.body.append(e);
+  ['pointerdown', 'pointermove', 'pointerup', 'wheel'].forEach(n => e.addEventListener(n, v => v.stopPropagation()));
+  addEventListener('keydown', v => { if (v.key !== 'Enter' && v.key !== ' ' && v.key !== 'Tab') v.preventDefault(); v.stopImmediatePropagation(); }, true);
+  const b = e.querySelector('button'); b.onclick = () => { location.href = 'index.html#' + catSave.tail(); }; setTimeout(() => b.focus({ preventScroll: true }), 2000);
+})();
+</script>
+<!-- ===== 開發中視窗結束 ===== -->
+
 
 <div id="room"><canvas></canvas><div class="top">你來到了宇宙房間！點任何地方，小黑貓就會飄過去。</div><button type="button" class="home">主畫面</button></div>
 <div id="star" role="dialog" aria-modal="true" aria-label="星圖儀" hidden>
