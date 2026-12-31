@@ -48,6 +48,10 @@ input::placeholder{color:#5f7c9c;font-weight:700}
 @media(max-width:1000px){#cards{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:560px){#cards{grid-template-columns:1fr 1fr;gap:10px}.card div{padding:7px 10px 9px}.card b{font-size:18px}.card span{font-size:14px;min-height:3em}#stage{min-height:120px}}
 @media(max-height:500px) and (min-width:600px){.card span{display:none}.card b{font-size:17px}#stage{min-height:0}}
+#rules{width:min(780px,100%);background:#06224cf2;border:4px solid #7fe4ff;border-radius:20px;padding:16px 20px 22px;box-shadow:0 0 26px #4fd8ff66}#rules h2{margin:0 0 12px;font-size:28px;color:#ffe27a}
+#rules ol{list-style:none;margin:0 0 18px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}#rules li{display:grid;grid-template-columns:46px 1fr;align-items:center;text-align:left;background:#0d3a74;border:2px solid #3f8fd0;border-radius:14px;padding:10px 12px}#rules li i{font-style:normal;font-size:30px;grid-row:1/3}#rules li b{font-size:21px;color:#ffe27a}#rules li span{font-size:17px;font-weight:700;line-height:1.5}
+@media(max-width:560px){#rules{padding:12px 12px 16px}#rules h2{font-size:24px;margin-bottom:8px}#rules ol{grid-template-columns:1fr;gap:7px;margin-bottom:14px}#rules li{padding:7px 10px;grid-template-columns:40px 1fr}#rules li b{font-size:18px}#rules li span{font-size:15px}}
+@media(max-height:500px) and (min-width:600px){#rules{grid-column:2;grid-row:1/3;align-self:center}#rules li{padding:5px 8px}#rules li span{font-size:14px}#rules ol{gap:6px;margin-bottom:10px}}
 </style>
 <style>
 /* 平板：點兩下不放大、長按不反白 */
@@ -105,13 +109,22 @@ window.catSave = (() => {
 <main>
   <h1></h1><div id="stage"></div>
   <form id="who" autocomplete="off"><label for="name">你叫什麼名字？</label><input id="name" maxlength="12" placeholder="輸入名字" enterkeyhint="go"><button class="go">開始</button></form>
-  <section id="pick" hidden><p id="say" role="status"></p><div id="cards"></div><button type="button" class="swap">換人玩</button></section>
+  <section id="rules" hidden><h2>密室逃脫規則</h2><ol></ol><button type="button" class="go">我知道了，出發！</button></section>
+  <section id="pick" hidden><p id="say" role="status"></p><div id="cards"></div><button type="button" class="swap">換人玩</button> <button type="button" class="swap again">看規則</button></section>
 </main>
 <div id="fade"></div>
 <script>
 (() => {
   /* ========== 要改內容，主要改這一區 ========== */
   const TITLE = '小黑貓密室大冒險';
+  const RULES = [ // 密室逃脫的規則：[圖示, 標題, 說明]，要改字、增加、刪掉都可以
+    ['🔍', '仔細找', '每樣東西都點點看，線索就藏在房間裡。'],
+    ['✏️', '動筆算', '準備紙和筆，把線索和算式記下來。'],
+    ['🔑', '解機關', '解開機關拿到密碼，才能打開寶箱。'],
+    ['💪', '不怕錯', '答錯沒關係，想一想，再試一次。'],
+    ['🤫', '不爆雷', '可以給同學提示，不能直接說答案。'],
+    ['⚠️', '不關掉', '還沒過關就關掉，這一章要從頭開始。']
+  ];
   const TEACHER = 'Han'; // 老師的名字：輸入這個名字，全部章節都會打開（大小寫都可以）。要改的話，第三～五章的檔案裡也有一行一樣的，要一起改
   const isTeacher = (n = catSave.name) => n.normalize('NFKC').trim().toLowerCase() === TEACHER.toLowerCase();
   const CHAPTERS = [ // 檔案要和 index.html 放在同一個資料夾
@@ -281,10 +294,15 @@ window.catSave = (() => {
     $('fade').style.background = CHAPTERS[i].fade || (i ? '#efe4ff' : '#0b3f86'); setTimeout(() => $('fade').classList.add('on'), calm ? 0 : 700);
     setTimeout(() => { location.href = CHAPTERS[i].file + '#' + catSave.tail(); }, calm ? 500 : 1250);
   }
+  function showRules(next) { // 看完規則才能選章節
+    const ol = $('rules').querySelector('ol'); ol.replaceChildren(...RULES.map(a => { const li = document.createElement('li'); ['i', 'b', 'span'].forEach((n, k) => { const e = document.createElement(n); e.textContent = a[k]; li.append(e); }); return li; }));
+    $('who').hidden = $('pick').hidden = true; $('rules').hidden = false; scrollTo(0, 0); const at = performance.now(); $('rules').querySelector('.go').onclick = () => { if (performance.now() - at < 350) return; beep(660, .15); $('rules').hidden = true; next(); scrollTo(0, 0); };
+  }
   $('who').onsubmit = e => {
     e.preventDefault(); const known = catSave.enter($('name').value); if (!known) { $('name').placeholder = '先寫下名字喔'; $('name').value = ''; $('name').focus(); return; }
-    $('name').blur(); beep(660, .15); setTimeout(() => beep(880, .25), 120); showCards(isTeacher() ? '老師好！全部章節都打開了' : catSave.record().t || catSave.record().u > 1 ? `${known}，歡迎回來！想去哪一章？` : `${known}，準備好就出發吧！`);
+    $('name').blur(); beep(660, .15); setTimeout(() => beep(880, .25), 120); showRules(() => showCards(isTeacher() ? '老師好！全部章節都打開了' : catSave.record().t || catSave.record().u > 1 ? `${known}，歡迎回來！想去哪一章？` : `${known}，準備好就出發吧！`));
   };
+  document.querySelector('.again').onclick = () => showRules(() => { $('pick').hidden = false; });
   document.querySelector('.swap').onclick = () => { catSave.enter(''); $('name').value = ''; $('pick').hidden = true; $('who').hidden = false; $('name').focus(); };
   $('name').value = isTeacher() ? '' : catSave.name; // 不把老師的名字留在輸入框裡
   if (catSave.came) showCards(`${catSave.name}，想去哪一章？`); // 從章節回來，不用再打一次名字
