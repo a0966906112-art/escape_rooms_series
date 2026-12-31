@@ -2859,6 +2859,10 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preven
     else { el(q, hx + 10, hy + 5, 5, 4, RIM); el(q, hx + 9, hy + 5, 5, 4, FUR); eye(hx + 5, hy, shut); nx = hx + 13; ny = hy + 3; }
     R(q, nx, ny, 2, 2, '#e88aa0'); R(q, nx - 1, ny + 3, 1, 1, RIM); if (turn < 2) R(q, nx + 2, ny + 3, 1, 1, RIM);
     q.globalAlpha = .5; if (turn < 2) { R(q, nx - 11, ny, 5, 1, '#cfd8ee'); R(q, nx - 10, ny + 2, 4, 1, '#cfd8ee'); R(q, nx + 7, ny, 5, 1, '#cfd8ee'); R(q, nx + 7, ny + 2, 4, 1, '#cfd8ee'); } else { R(q, nx - 10, ny + 1, 7, 1, '#cfd8ee'); R(q, nx - 9, ny + 3, 6, 1, '#cfd8ee'); } q.globalAlpha = 1; // 鬍鬚
+    const G = '#ff7a4d', lens = (x, y, w) => { q.globalAlpha = .2; R(q, x + 1, y + 1, w - 2, 6, '#d8f4ff'); q.globalAlpha = 1; R(q, x + 1, y, w - 2, 1, G); R(q, x + 1, y + 7, w - 2, 1, G); R(q, x, y + 1, 1, 6, G); R(q, x + w - 1, y + 1, 1, 6, G); }; // 小幫手的眼鏡
+    if (turn === 0) { lens(hx - 8, hy - 3, 8); lens(hx + 1, hy - 3, 8); R(q, hx, hy, 1, 1, G); R(q, hx - 11, hy - 1, 3, 1, G); R(q, hx + 9, hy - 1, 2, 1, G); }
+    else if (turn === 1) { lens(hx - 3, hy - 3, 8); lens(hx + 6, hy - 3, 7); R(q, hx + 5, hy, 1, 1, G); R(q, hx - 10, hy - 1, 7, 1, G); }
+    else { lens(hx + 1, hy - 4, 8); R(q, hx + 9, hy - 1, 3, 1, G); R(q, hx - 7, hy - 2, 8, 1, G); }
     const cx = hx + turn * 2, r = turn === 2 ? 18 : 17; // 透明頭盔
     q.fillStyle = 'rgba(175,230,255,.11)'; q.beginPath(); q.arc(cx, hy, r, 0, 7); q.fill();
     q.strokeStyle = 'rgba(205,243,255,.8)'; q.lineWidth = 1; q.beginPath(); q.arc(cx, hy, r, 0, 7); q.stroke();
@@ -2919,7 +2923,15 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preven
     const co = Math.cos(-tilt), si = Math.sin(-tilt), ax = hx * co - hy * si, ay = hx * si + hy * co;
     c.save(); c.imageSmoothingEnabled = false; c.translate(Math.round(x), Math.round(y - 18)); c.scale(d * 1.3, 1.3);
     c.save(); c.rotate(-tilt); c.drawImage(kit, -52, -52); c.restore();
-    c.translate(Math.round(ax), Math.round(ay)); c.rotate(-tilt * .32); c.drawImage(skull, -30, -26); c.restore();
+    c.translate(Math.round(ax), Math.round(ay)); c.rotate(-tilt * .32); c.drawImage(skull, -30, -26); bulb(turn * 2, -30 + Math.sin(t * 2.3) * 1.8, t); c.restore();
+  }
+  function bulb(x, y, t) { // 小幫手的燈泡：漂在頭盔上方，光一明一暗
+    const glow = .75 + Math.sin(t * 3) * .25, g = c.createRadialGradient(x, y, 1, x, y, 24); y = Math.round(y);
+    c.save(); c.globalCompositeOperation = 'lighter'; g.addColorStop(0, `rgba(255,214,96,${.75 * glow})`); g.addColorStop(.4, `rgba(255,190,70,${.32 * glow})`); g.addColorStop(1, 'rgba(255,170,50,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, 24, 0, 7); c.fill(); c.restore();
+    c.globalAlpha = glow; [[0, -11, 1, 3], [-11, -1, 3, 1], [9, -1, 3, 1], [-8, -8, 2, 2], [7, -8, 2, 2]].forEach(([a, b, w, h]) => R(c, x + a, y + b, w, h, '#ffe9a0')); c.globalAlpha = 1;
+    el(c, x, y, 6, 6, '#8a5a12'); el(c, x, y, 5, 5, '#ffd84f'); el(c, x, y, 3, 3, '#fff3b8'); R(c, x - 3, y - 3, 2, 2, '#fff');
+    R(c, x - 3, y + 5, 7, 1, '#8a5a12'); R(c, x - 2, y + 6, 5, 1, '#e2eefc'); R(c, x - 2, y + 7, 5, 1, '#8fa2bc'); R(c, x - 1, y + 8, 3, 1, '#475064');
   }
   window.hubCat = (ctx, ...a) => { const own = c; c = ctx; cat(...a); c = own; }; // 讓黑洞那一段也能畫同一隻貓
   let last = performance.now();
@@ -3405,11 +3417,11 @@ btn.addEventListener('click',()=>{
 })();
 </script>
 <!-- ===== 小幫手指南 ===== -->
-<div id="guide" role="dialog" aria-modal="true" aria-label="小幫手指南" hidden><div><header><h2></h2><button type="button" class="x">關閉</button></header><nav></nav><p class="see"></p><section></section></div></div>
+<div id="guide" role="dialog" aria-modal="true" aria-label="小幫手指南" hidden><div><header><h2></h2><button type="button" class="back">← 回守則</button><button type="button" class="x">關閉</button></header><nav></nav><p class="see"></p><section></section></div></div>
 <style>
 #guide{position:fixed;inset:0;z-index:92;display:grid;place-items:center;background:rgba(3,14,34,.8);font-family:var(--read);padding:12px}#guide[hidden]{display:none}
 #guide>div{width:min(860px,100%);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;background:#fdf3d6;color:#3a200c;border:5px solid #1b0f08;border-radius:20px;box-shadow:inset 0 0 0 4px #b98a3c;padding:18px 22px 22px}
-#guide header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}#guide h2{margin:0;font-size:27px;color:#a92f19}
+#guide header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}#guide header button{white-space:nowrap;flex:none}#guide .back[hidden]{display:none}#guide h2{margin:0 auto 0 0;font-size:27px;color:#a92f19}
 #guide button{font:800 18px var(--read);cursor:pointer;border:3px solid #1b0f08;border-radius:12px;padding:9px 16px;min-height:46px;color:#3a200c;background:#fffaf0}#guide .x{color:#fff6dc;background:linear-gradient(#ee6a43,#a92f19)}
 #guide nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}#guide nav button.on{background:#1f7a94;color:#fff}#guide .see{margin:0 0 12px;font-size:18px;font-weight:700;line-height:1.6;color:#6b4a24}#guide .see:empty{display:none}
 #guide article{border:3px solid;border-radius:16px;padding:12px 16px;margin-bottom:10px;background:#fffaf0;display:grid;grid-template-columns:132px 1fr;gap:4px 14px;align-items:center}#guide article:last-child{margin-bottom:0}#guide article b{font-size:20px;line-height:1.4}#guide article span{font-size:20px;font-weight:700;line-height:1.65}
@@ -3431,7 +3443,7 @@ btn.addEventListener('click',()=>{
     3: ['停擺的鐘', '看他三張紙條都讀過了沒有。', [
       ['還沒開始', '「三張紙條你都看過了嗎？紙條裡的『我』和『你』是誰？」', '「鐘上面有兩根針，誰走得快？誰走得慢？」', '哪一個是長針、哪一個是短針。'],
       ['紙條二', '「『一大步』在鐘面上是從哪裡走到哪裡？」', '「一大步等於三十小步，繞一整圈是幾大步？一大步為什麼是30小步，回想你學過的數學概念？」', '一小步就是 1 度。'],
-      ['紙條三', '「『我和你同時出發』，想想看，什麼時候這兩個人會在同一個地方；『每一次走你都回到原地』，哪些時間點，你會一停在同一個地方？」', '「拿紙畫一個鐘，一步一步照著走。『回頭走』是往哪個方向？」', '幾點鐘，也不要說兩針中間是幾度。']]],
+      ['紙條三', '「『我和你同時出發』，想想看，什麼時候這兩個人會在同一個地方；『每一次走你都回到原地』，哪些時間點，你會一直停在同一個地方？」', '「拿紙畫一個鐘，一步一步照著走。『回頭走』是往哪個方向？」', '幾點鐘，也不要說兩針中間是幾度。']]],
     5: ['藥水桌', '看他畫面上寫「第 幾／4 瓶」，就點那一個。', [
       ['第 1 瓶', '「目標的分數可以約分嗎？約完是多少？」', '「把鍋子分成 12 格，倒一次會到第幾格？同一瓶可以倒兩次喔。」', '要倒哪一瓶、倒幾次。'],
       ['第 2 瓶', '「目標是 12 格裡的幾格？每一瓶各是幾格？」', '「先把三瓶都換成十二分之幾，再看哪兩瓶加起來剛好。」', '是哪兩瓶。'],
@@ -3459,12 +3471,18 @@ btn.addEventListener('click',()=>{
   const RULE = [['a1', '① 先確認', '同學按了右上角的「提示」，你先看還有沒有次數，再幫他按「確認」。'], ['a1', '② 先問', '問他：「你現在想到哪裡了？」聽他說完再開口。很多人說著說著就想到了。'], ['a2', '③ 只給一個', '一次只給一個提示。說完就走開，讓他自己想 2 分鐘。'], ['a3', '④ 不要做', '不說答案、不說數字、不碰他的平板（按「確認」除外）。']];
   const $1 = id => document.getElementById(id), box = $1('guide'), q = s => box.querySelector(s), card = (c, a, b) => { const e = document.createElement('article'), x = document.createElement('b'), y = document.createElement('span'); e.className = c; x.textContent = a; y.textContent = b; e.append(x, y); return e; };
   function show(id) {
+    q('.back').hidden = false;
     const [name, see, list] = GUIDE[id]; q('h2').textContent = `${name}：怎麼給提示`; q('.see').textContent = see;
     const pick = i => { [...q('nav').children].forEach((b, j) => b.classList.toggle('on', i === j)); const [, a, b, c] = list[i]; q('section').replaceChildren(card('a1', '① 先問他', a), card('a2', '② 還卡住再說', b), card('a3', '🚫 不要說', c)); };
     q('nav').replaceChildren(...list.map(([n], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => { pick(i); beep(560, .06); }; return b; })); pick(0); open();
   }
-  function rules() { q('h2').textContent = '小幫手守則'; q('.see').textContent = '同學卡在哪一關，你就在大廳點那個機關，看怎麼給提示。'; const b = document.createElement('button'); b.type = 'button'; b.textContent = '🪙 同學找不到金幣'; b.onclick = () => show('coin'); q('nav').replaceChildren(b); q('section').replaceChildren(...RULE.map(a => card(...a))); open(); }
+  function rules() {
+    q('.back').hidden = true; q('h2').textContent = '小幫手守則'; q('.see').textContent = '同學卡在哪一關？點上面的按鈕，或在大廳點那個機關，看怎麼給提示。';
+    q('nav').replaceChildren(...[0, 3, 5, 4, 2, 1, 'coin'].map(id => { const b = document.createElement('button'); b.type = 'button'; b.textContent = id === 'coin' ? '🪙 找不到金幣' : GUIDE[id][0]; b.onclick = () => { show(id); beep(560, .06); }; return b; }));
+    q('section').replaceChildren(...RULE.map(a => card(...a))); open();
+  }
   const open = () => { box.hidden = false; box.firstChild.scrollTop = 0; at = performance.now(); }; let at = 0;
+  q('.back').onclick = () => { rules(); beep(440, .06); };
   q('.x').onclick = () => { if (performance.now() - at > 350) box.hidden = true; };
   // 大廳的機關點下去，看指南，不進關卡
   $1('hub').addEventListener('click', e => { const o = e.target.closest('.obj'); if (!o) return; e.stopPropagation(); e.preventDefault(); show(+o.dataset.i); }, true);
