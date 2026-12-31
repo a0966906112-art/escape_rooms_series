@@ -2746,7 +2746,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preven
     finish: () => { spent = Math.max(1, Math.round((Date.now() - (startAt || Date.now())) / 1000)); },
     code: () => `${spent}-${bits(hasCoin)}-${bits(opened)}`
   };
-  const showCoins = () => { sea.querySelector('.coins em').textContent = window.chapter.coins(); }; showCoins();
+  const showCoins = () => { sea.querySelector('.coins em').textContent = window.chapter.coins(); if (window.showHint) window.showHint(); }; showCoins();
   const hideBtn = HIDES.map(([name], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hide'; b.tabIndex = -1; b.setAttribute('aria-label', name); b.innerHTML = '<span></span>'; sea.appendChild(b); b.onpointerdown = e => {
     e.stopPropagation(); e.preventDefault(); if (opened[i]) return aim(e);
     if (hideGap(i) < 34) return lift(i);
@@ -3223,26 +3223,57 @@ btn.addEventListener('click',()=>{
 #treasure[hidden]~#holeAgain,#holeAgain[hidden]{display:none!important}
 </style>
 <style>
-:is(#result,#leave){position:fixed;inset:0;z-index:85;display:grid;place-items:center;background:rgba(3,14,34,.72);font-family:var(--read)}
-:is(#result,#leave)[hidden]{display:none}
-:is(#result,#leave)>div{width:min(460px,92vw);max-height:94vh;overflow:auto;text-align:center;color:var(--ink);background:var(--parch);border:4px solid #1b0f08;border-radius:18px;box-shadow:inset 0 0 0 4px #b98a3c,0 0 50px #ffd25766;padding:24px 22px 26px}
-:is(#result,#leave) h2{margin:0 0 6px;font-size:30px;color:#a92f19}
-:is(#result,#leave) p{margin:0 0 14px;font-size:18px;font-weight:700;line-height:1.6;overflow-wrap:anywhere}
-:is(#result,#leave) dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 12px}
-:is(#result,#leave) dl>div{background:#fffaf0;border:3px solid #b98a3c;border-radius:14px;padding:10px 6px}
-:is(#result,#leave) dt{font-size:17px;font-weight:800}
-:is(#result,#leave) dd{margin:4px 0 0;font-size:27px;font-weight:900;min-height:44px;display:flex;gap:6px;align-items:center;justify-content:center;white-space:nowrap}
-:is(#result,#leave) dd i{width:34px;height:34px;border-radius:50%;border:3px dashed #b9a077}
-:is(#result,#leave) dd i.on{border:3px solid #8a5a1f;background:radial-gradient(circle at 35% 30%,#fff3b8,#ffd257 45%,#d9972a)}
-:is(#result,#leave) button{font:800 20px var(--read);color:#fff6dc;background:linear-gradient(#ee6a43,#a92f19);border:3px solid #1b0f08;border-radius:12px;padding:11px 34px;margin:4px;cursor:pointer;box-shadow:inset 0 0 0 2px #d9a94a,0 5px 0 #0a1c2c}
-:is(#result,#leave) button.alt{background:linear-gradient(#2f7d92,#17495f);padding:11px 20px}
+:is(#result,#leave,#askHint){position:fixed;inset:0;z-index:85;display:grid;place-items:center;background:rgba(3,14,34,.72);font-family:var(--read)}
+:is(#result,#leave,#askHint)[hidden]{display:none}
+:is(#result,#leave,#askHint)>div{width:min(460px,92vw);max-height:94vh;overflow:auto;text-align:center;color:var(--ink);background:var(--parch);border:4px solid #1b0f08;border-radius:18px;box-shadow:inset 0 0 0 4px #b98a3c,0 0 50px #ffd25766;padding:24px 22px 26px}
+:is(#result,#leave,#askHint) h2{margin:0 0 6px;font-size:30px;color:#a92f19}
+:is(#result,#leave,#askHint) p{margin:0 0 14px;font-size:18px;font-weight:700;line-height:1.6;overflow-wrap:anywhere}
+:is(#result,#leave,#askHint) dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 12px}
+:is(#result,#leave,#askHint) dl>div{background:#fffaf0;border:3px solid #b98a3c;border-radius:14px;padding:10px 6px}
+:is(#result,#leave,#askHint) dt{font-size:17px;font-weight:800}
+:is(#result,#leave,#askHint) dd{margin:4px 0 0;font-size:27px;font-weight:900;min-height:44px;display:flex;gap:6px;align-items:center;justify-content:center;white-space:nowrap}
+:is(#result,#leave,#askHint) dd i{width:34px;height:34px;border-radius:50%;border:3px dashed #b9a077}
+:is(#result,#leave,#askHint) dd i.on{border:3px solid #8a5a1f;background:radial-gradient(circle at 35% 30%,#fff3b8,#ffd257 45%,#d9972a)}
+:is(#result,#leave,#askHint) button{font:800 20px var(--read);color:#fff6dc;background:linear-gradient(#ee6a43,#a92f19);border:3px solid #1b0f08;border-radius:12px;padding:11px 34px;margin:4px;cursor:pointer;box-shadow:inset 0 0 0 2px #d9a94a,0 5px 0 #0a1c2c}
+:is(#result,#leave,#askHint) button.alt{background:linear-gradient(#2f7d92,#17495f);padding:11px 20px}
 #sea .home{position:absolute;right:10px;bottom:10px;z-index:5;font:800 16px sans-serif;color:#fff;background:#072a5ee6;border:3px solid #7fe4ff;border-radius:14px;padding:9px 16px;cursor:pointer;box-shadow:0 0 14px #4fd8ff99}
 </style>
 <div id="result" role="dialog" aria-modal="true" aria-label="第一章成績" hidden><div>
   <h2>寶箱打開了！</h2><p class="praise"></p>
-  <dl><div><dt>花費時間</dt><dd class="time"></dd></div><div><dt>找到的金幣</dt><dd class="gold"></dd></div></dl>
+  <dl><div><dt>花費時間</dt><dd class="time"></dd></div><div><dt>找到的金幣</dt><dd class="gold"></dd></div><div class="used"><dt>使用提示</dt><dd class="hints"></dd></div></dl>
   <p class="left"></p><button type="button" class="alt">回去找金幣</button><button type="button" class="ok">確認</button>
 </div></div>
+<button type="button" id="hintBtn"><b>💡 提示</b><small></small></button>
+<div id="askHint" role="dialog" aria-modal="true" aria-label="使用提示" hidden><div>
+  <h2></h2><p></p><button type="button" class="alt">取消</button><button type="button" class="ok">確認</button>
+</div></div>
+<style>
+#hintBtn{position:fixed;right:18px;top:16px;z-index:70;display:grid;gap:1px;text-align:center;font-family:var(--read);color:#fff6dc;background:linear-gradient(#e0a030,#a8641a);border:3px solid #1b0f08;border-radius:14px;padding:6px 14px 7px;cursor:pointer;box-shadow:inset 0 0 0 2px #ffe9a8,0 4px 0 #05173a;touch-action:manipulation}
+#hintBtn b{font-size:18px;line-height:1.3}#hintBtn small{font-size:14px;font-weight:800;line-height:1.3}#hintBtn.none{background:linear-gradient(#6a7488,#434c60);color:#dfe6f2;box-shadow:inset 0 0 0 2px #9aa6ba,0 4px 0 #05173a}#hintBtn:active{translate:0 3px}#hintBtn:focus-visible{outline:3px solid #7fe4ff;outline-offset:2px}
+#hintBtn.pop{animation:hintpop .5s 2}@keyframes hintpop{50%{scale:1.15}}
+#askHint{z-index:86}#askHint p{white-space:pre-line;font-size:20px}#result dl:not(:has(.used[hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}#result .used[hidden]{display:none}
+@media(min-width:561px){#puzzle-area #runes{margin-right:122px}#puzzle-area .top .torch{display:none}#puzzle-area #backBtn,#puzzle-area .top h1{white-space:nowrap}}
+@media(min-width:561px) and (max-width:1000px){#puzzle-area .top{flex-wrap:wrap;row-gap:8px}#puzzle-area #runes{margin:0 0 0 auto;flex:0 0 auto}#puzzle-area .top::after{content:none}#puzzle-area .top h1{margin-right:130px}}
+@media(max-width:560px){#hintBtn{right:14px;top:106px;padding:5px 11px 6px}#hintBtn b{font-size:16px}#hintBtn small{font-size:13px}#hintBtn.inside{top:auto;bottom:16px}#hintBtn.locking{display:none}#result dl{gap:7px}#result dd{font-size:18px;gap:3px}#result dt{font-size:14px}#result dd i{width:22px;height:22px}}
+#hintBtn[hidden]{display:none}
+</style>
+<script>
+(() => {
+  const $1 = id => document.getElementById(id), btn = $1('hintBtn'), box = $1('askHint'), h = box.querySelector('h2'), p = box.querySelector('p'), ok = box.querySelector('.ok'), no = box.querySelector('.alt'), coins = () => window.chapter.coins(); let used = 0, seen = coins(), at = 0;
+  const left = () => coins() - used; window.hintUsed = () => used; // 可以用的次數＝找到的金幣 − 用過的提示（金幣不會變少）
+  window.showHint = () => { btn.className = btn.className.replace(/ ?none/, '') + (left() ? '' : ' none'); btn.querySelector('small').textContent = `剩 ${left()} 次・用過 ${used}`; btn.setAttribute('aria-label', `使用提示，剩 ${left()} 次，用過 ${used} 次`); if (coins() > seen) { seen = coins(); btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); } }; window.showHint();
+  const open = (a, b, yes) => { h.textContent = a; p.textContent = b; ok.textContent = yes ? '確認' : '知道了'; no.hidden = !yes; ok.onclick = () => { if (performance.now() - at < 350) return; box.hidden = true; if (yes) yes(); }; box.hidden = false; at = performance.now(); };
+  no.onclick = () => { box.hidden = true; };
+  btn.onpointerdown = e => e.stopPropagation();
+  btn.onclick = () => {
+    if (left()) return open('確定使用提示嗎？', `請小幫手點「確認」。\n用了這次，還剩 ${left() - 1} 次。`, () => { used++; catSave.lamp(1 << 18 + used); window.showHint(); beep(990, .25, 'triangle'); open('提示時間！', `這是第 ${used} 次提示，請小幫手給你一個提示。`); });
+    open('還不能用提示', coins() === 3 ? '3 次提示都用完了，靠自己試試看吧！' : `找到 1 枚金幣，就能換 1 次提示。\n大廳裡還藏著 ${3 - coins()} 枚金幣，找找看！`);
+  };
+  addEventListener('keydown', e => { if (box.hidden) return; if (e.key === 'Escape') box.hidden = true; if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') e.preventDefault(); e.stopImmediatePropagation(); }, true);
+  const place = () => { btn.classList.toggle('inside', $1('hub').hidden); btn.classList.toggle('locking', $1('lock-panel').classList.contains('open')); }; new MutationObserver(place).observe($1('hub'), { attributes: true }); new MutationObserver(place).observe($1('lock-panel'), { attributes: true }); place();
+  if (location.hash.startsWith('#back')) btn.hidden = true;
+})();
+</script>
 <div id="leave" role="dialog" aria-modal="true" aria-label="回主畫面" hidden><div>
   <h2>要回主畫面嗎？</h2><p>這一章還沒完成，離開後要重新開始喔。</p><button type="button" class="alt">離開</button><button type="button" class="ok">繼續玩</button>
 </div></div>
@@ -3357,6 +3388,7 @@ btn.addEventListener('click',()=>{
     const sec = run.seconds(), n = run.coins(), left = run.total - n, h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60;
     catSave.win(1, sec, n); Q('h2').textContent = (catSave.name ? catSave.name + '，' : '') + '寶箱打開了！'; Q('.praise').textContent = cfg.message; Q('.time').textContent = (h ? `${h} 時 ` : '') + (h || m ? `${m} 分 ` : '') + (h ? '' : `${sec % 60} 秒`);
     Q('.gold').innerHTML = Array.from({ length: run.total }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join(''); Q('.gold').setAttribute('aria-label', `${n} 枚，共 ${run.total} 枚`);
+    Q('.used').hidden = !!window.cameBack; Q('.hints').textContent = window.hintUsed() + ' 次';
     Q('.left').textContent = left ? `得到 ${n} 枚金幣，還有 ${left} 枚藏在大廳裡。` : `太厲害了，${n} 枚金幣全部找到！`;
     Q('.alt').hidden = !left; result.hidden = false; Q('.ok').focus(); beep(990, .3, 'triangle');
   }
